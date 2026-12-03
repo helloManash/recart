@@ -51,3 +51,36 @@ test("cross-site calls are refused", async () => {
   const r = await call(cartDrop, { sessionId: "pur_3", session: session("+910000000001") }, { host: "recart.test", origin: "https://evil.example" });
   assert.equal(r.status, 403);
 });
+
+test("best points: biggest discount wins, then soonest expiry, with a reason", async () => {
+  const { chooseBestPoints } = await import("../api/_lib/choose.js");
+  const accounts = [
+    { programName: "V POINT", available: 1200, yenPerPoint: 1 },
+    { programName: "Recruit Points", available: 800, yenPerPoint: 1, expiresAt: "2026-12-13T00:00:00Z" },
+    { programName: "d POINT", available: 500, yenPerPoint: 1 },
+  ];
+  const big = chooseBestPoints(accounts, 1840);
+  assert.equal(big.best.pointsProgramName, "V POINT");
+  assert.equal(big.best.pointsValue.amount, 1200);
+  assert.equal(big.remainingToPay.amount, 640);
+  assert.match(big.reason, /biggest discount of the 3 programs/);
+  assert.equal(big.alternatives.length, 2);
+  const small = chooseBestPoints(accounts, 659);
+  assert.equal(small.best.pointsProgramName, "Recruit Points");
+  assert.match(small.reason, /same discount.*expire on 13 Dec 2026/);
+  assert.equal(chooseBestPoints([], 1000), null);
+});
+
+test("the CART_DROP event carries the chosen points and the reason", async () => {
+  const sent = [];
+  globalThis.fetch = async (url, init) => { sent.push(JSON.parse(init.body)); return new Response("{}", { status: 200 }); };
+  const s = session("+910000000001");
+  s.pointsAccounts = [{ programName: "V POINT", available: 1200 }, { programName: "d POINT", available: 500 }];
+  await call(cartDrop, { sessionId: "pur_best", session: s });
+  const m = sent[0].suggestedPaymentMethod;
+  assert.equal(m.type, "POINTS");
+  assert.equal(m.pointsProgramName, "V POINT");
+  assert.deepEqual(m.pointsValue, { amount: 1200, currency: "JPY" });
+  assert.ok(m.selectionReason.length > 10);
+  assert.equal(sent[0].alternativePaymentMethods[0].pointsProgramName, "d POINT");
+});

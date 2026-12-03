@@ -81,6 +81,12 @@ export function cleanSession(b) {
       items: (Array.isArray(b?.cart?.items) ? b.cart.items : []).slice(0, 20).map((i) => ({ asin: clip(i.asin, 20), title: clip(i.title, 120), quantity: int(i.quantity), amount: int(i.amount) })),
       total: { amount: int(b?.cart?.total?.amount), currency: clip(b?.cart?.total?.currency || "JPY", 3) },
     },
+    pointsAccounts: (Array.isArray(b?.pointsAccounts) ? b.pointsAccounts : []).slice(0, 10).map((a) => ({
+      programName: clip(a.programName, 40),
+      available: int(a.available),
+      yenPerPoint: Number(a.yenPerPoint) > 0 && Number(a.yenPerPoint) <= 10 ? Number(a.yenPerPoint) : 1,
+      ...(a.expiresAt && !Number.isNaN(Date.parse(a.expiresAt)) ? { expiresAt: new Date(a.expiresAt).toISOString() } : {}),
+    })),
     points: b?.points ? { programName: clip(b.points.programName, 40), available: int(b.points.available), value: { amount: int(b.points.value?.amount), currency: clip(b.points.value?.currency || "JPY", 3) } } : null,
   };
 }

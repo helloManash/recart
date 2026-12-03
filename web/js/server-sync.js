@@ -27,6 +27,12 @@ async function snapshot(api, purchaseId) {
       items: (purchase.items || []).map((l) => ({ asin: l.asin, title: l.title?.en || l.title, quantity: l.quantity, amount: l.lineTotalYen })),
       total: { amount: purchase.pricing?.totalYen || 0, currency: "JPY" },
     },
+    pointsAccounts: (customer?.points || []).map((pt) => ({
+      programName: pt.programName?.en,
+      available: pt.balance,
+      yenPerPoint: pt.yenPerPoint || 1,
+      ...(pt.expiresInDays ? { expiresAt: new Date(Date.now() + pt.expiresInDays * 86400000).toISOString() } : {}),
+    })),
     points: bestOffer ? { programName: bestOffer.programName?.en, available: bestOffer.balance, value: { amount: bestOffer.usableYen, currency: "JPY" } } : null,
   };
 }

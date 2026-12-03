@@ -39,7 +39,7 @@ export const CUSTOMERS = Object.freeze([
     consent: { marketingContact: true, voiceCalls: true, alexaNotifications: true, sms: true },
     points: [
       { program: "VPoints", balance: 1200, applyByDefault: false },
-      { program: "RecruitPoints", balance: 800, applyByDefault: false },
+      { program: "RecruitPoints", balance: 800, applyByDefault: false, expiresInDays: 10 },
       { program: "DocomoPoints", balance: 500, applyByDefault: false },
     ],
   },

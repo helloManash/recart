@@ -1,11 +1,26 @@
 // POST /api/cart-drop: the shopper left checkout without ordering. Builds a CART_DROP event,
 // stores it, and sends it to the voice queue (QUEUE_URL). Sends at most once per session.
 import { randomUUID } from "node:crypto";
+import { chooseBestPoints } from "./_lib/choose.js";
 import { putJson, getJson, pushEvent, readBody, cleanSession, json, sameOrigin, dbConnected, incr, decr, getNumber, eventLimits, maskPhone } from "./_lib/store.js";
 
 const QUEUE_URL = process.env.QUEUE_URL || "https://voice-automation-workflow-1732046ca1be2525.v0.build/api/queue";
 // Only these numbers are ever sent to the voice queue, so nobody can use the site to call strangers.
 const ALLOWED = (process.env.ALLOWED_PHONES || "").split(",").map((s) => s.trim()).filter(Boolean);
+
+// suggestedPaymentMethod: the points program with the biggest discount, why, and the other options.
+// Falls back to the single program the page sent if it didn't send the full list.
+function suggestion(s) {
+  const pick = s.pointsAccounts?.length ? chooseBestPoints(s.pointsAccounts, s.cart.total.amount) : null;
+  if (pick) {
+    const { pointsProgramName, pointsAvailable, pointsValue, pointsToUse, expiresAt } = pick.best;
+    return {
+      suggestedPaymentMethod: { type: "POINTS", pointsProgramName, pointsAvailable, pointsValue, pointsToUse, ...(expiresAt ? { expiresAt } : {}), remainingToPay: pick.remainingToPay, selectionReason: pick.reason },
+      alternativePaymentMethods: pick.alternatives.map((a) => ({ type: "POINTS", ...a })),
+    };
+  }
+  return s.points ? { suggestedPaymentMethod: { type: "POINTS", pointsProgramName: s.points.programName, pointsAvailable: s.points.available, pointsValue: s.points.value } } : {};
+}
 
 // The customer is the phone number we would call. Takes one of their MAX_EVENTS_PER_CUSTOMER slots;
 // false when they have none left. Without a database there is nothing to count against, so it allows.
@@ -44,7 +59,7 @@ export default async function handler(req, res) {
       sessionId,
       customer: { phoneNumber: s.customer.phoneNumber, locale: s.customer.locale },
       cart: { total: s.cart.total },
-      ...(s.points ? { suggestedPaymentMethod: { type: "POINTS", pointsProgramName: s.points.programName, pointsAvailable: s.points.available, pointsValue: s.points.value } } : {}),
+      ...suggestion(s),
     };
 
     let delivery;
