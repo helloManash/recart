@@ -28,7 +28,17 @@ function sign({ method, host, path, body, service, creds }) {
 }
 
 let cached = null;
+// A brand-new Vercel token is sometimes rejected by STS for a second or two; wait and retry once.
 async function credentials(oidcToken) {
+  try {
+    return await assume(oidcToken);
+  } catch (error) {
+    if (!/could not be validated/.test(error.message)) throw error;
+    await new Promise((r) => setTimeout(r, 2500));
+    return assume(oidcToken);
+  }
+}
+async function assume(oidcToken) {
   if (cached && cached.expires - Date.now() > 60000) return cached;
   const q = new URLSearchParams({ Action: "AssumeRoleWithWebIdentity", Version: "2011-06-15", RoleArn: ROLE, RoleSessionName: "recart-vercel", WebIdentityToken: oidcToken, DurationSeconds: "900" });
   const r = await fetch(`https://sts.${REGION}.amazonaws.com/?${q}`, { signal: AbortSignal.timeout(5000) });
