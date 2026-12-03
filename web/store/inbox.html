@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Messages (demo)</title>
+  <link rel="stylesheet" href="/css/store.css">
+</head>
+<body class="store">
+  <main class="az-page" style="max-width:800px">
+    <h1 style="font-weight:400;margin-bottom:4px">Messages</h1>
+    <p class="muted" style="margin-top:0">Stand-in for an SMS or app notification. In this demo nothing is actually sent: ReCart's messages appear here and as a notification on the store pages.</p>
+    <div id="list"></div>
+  </main>
+<script type="module">
+import { api, mountHeader, getMessages, markSeen, messageBody, escapeHtml, onEvents } from "/js/store.js";
+
+const { me } = await mountHeader();
+const REASONS = [
+  ["saving_points", "Saving my points"],
+  ["changed_mind", "Changed my mind"],
+  ["just_browsing", "Just browsing"],
+  ["delivery", "Delivery date"],
+  ["other", "Something else"],
+];
+const STATUS = { link_sent: "", clicked: "Link opened", recovered: "Order placed ✓", declined: "You said not now" };
+
+async function render() {
+  const messages = await getMessages(me.id);
+  const seenBefore = new Set(JSON.parse(localStorage.getItem("recart.seenMessages") || "[]"));
+  document.getElementById("list").innerHTML = messages.length
+    ? messages.map((m) => {
+        const done = m.status === "recovered" || m.status === "declined";
+        return `<div class="inbox-msg ${seenBefore.has(m.link) ? "" : "unread"}" data-contact="${escapeHtml(m.contactId)}">
+          <div class="meta"><span>✉ ReCart</span><span>${new Date(m.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span></div>
+          <p style="margin:6px 0">${messageBody(m)}</p>
+          ${m.text_en ? `<p class="muted" style="margin:0 0 8px">${messageBody({ ...m, text: m.text_en })}</p>` : ""}
+          <div style="display:flex;gap:12px;align-items:center">
+            ${m.status === "recovered" ? "" : `<a class="az-btn" data-link href="${escapeHtml(m.link)}">Finish my order</a>`}
+            <code>${escapeHtml(location.origin + m.link)}</code>
+          </div>
+          ${STATUS[m.status] ? `<div class="muted" style="margin-top:6px">${STATUS[m.status]}</div>` : ""}
+          ${done ? "" : `<div class="reasons"><span class="muted">Not now? Tell us why:</span>${REASONS.map(([k, label]) => `<button data-reason="${k}">${label}</button>`).join("")}</div>`}
+        </div>`;
+      }).join("")
+    : '<div class="az-box">No messages. Check out, leave without ordering, and wait 20 seconds.</div>';
+  markSeen(messages.map((m) => m.link));
+  const badge = document.getElementById("inbox-count");
+  if (badge) badge.classList.add("hidden");
+}
+
+document.getElementById("list").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-reason]");
+  if (!b) return;
+  const id = b.closest("[data-contact]").dataset.contact;
+  await api(`/api/contacts/${encodeURIComponent(id)}/survey`, { category: b.dataset.reason, summary: b.textContent });
+  render();
+});
+onEvents((event) => {
+  if (event.type === "message.sent" || event.type === "order.recovered" || event.type === "recart.reason" || event.type === "demo.reset") render();
+});
+render();
+</script>
+  <div class="demo-footer">Hackathon demo · not affiliated with a real store · synthetic data</div>
+</body>
+</html>

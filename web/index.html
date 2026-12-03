@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>ReCart (hackathon demo)</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <div class="nav">
+    <a class="logo" href="/">ReCart</a>
+    <span class="demo-tag">hackathon demo</span>
+  </div>
+  <div class="page">
+    <div class="card">
+      <h1>Turn checkout drop-offs into points-powered orders</h1>
+      <p>When a shopper who has V POINT, Recruit Points or d POINT leaves checkout without ordering, ReCart reminds them what their points would pay and sends a one-time link that reopens checkout with the points already applied. If they say no, it asks why, and those reasons go to the points team.</p>
+      <p class="muted">This online version runs entirely in your browser. Customers, carts, points and orders are synthetic, nothing is sent anywhere, and the reminder appears as an in-page message instead of a call or text.</p>
+      <p>Demo customer: <select id="customer"></select> <button class="btn secondary" id="reset">Reset demo</button></p>
+      <p class="muted" id="cfg"></p>
+    </div>
+    <h2 style="margin-top:18px">Try it</h2>
+    <ol>
+      <li>Open the store and the dashboard in two tabs.</li>
+      <li>Add the water bottle to the cart and proceed to checkout.</li>
+      <li>Leave checkout (or use the ⚙ demo button "Skip the wait").</li>
+      <li>After 20 seconds a ReCart message appears. Tap "Finish my order": checkout opens with points applied.</li>
+      <li>Place the order and watch the dashboard count the recovery.</li>
+    </ol>
+    <div class="tiles">
+      <a class="tile" href="/store/" target="_blank"><div class="icon">🛒</div><b>Demo store and checkout</b><div class="muted">Add to cart, check out, then leave without ordering.</div></a>
+      <a class="tile" href="/dashboard.html" target="_blank"><div class="icon">📊</div><b>Dashboard</b><div class="muted">Funnel, recovered sales, reasons, guardrails, simulation, what-if.</div></a>
+    </div>
+  </div>
+<script type="module">
+import { api, fillCustomerSelect } from "/js/common.js";
+await fillCustomerSelect(document.getElementById("customer"));
+const s = await api("/api/status");
+document.getElementById("cfg").textContent = `Drop-off after ${s.detection.abandonAfterSeconds}s · min saving ¥${s.guardrails.minSavingsYen} · one reminder per customer per ${s.guardrails.contactCapPerDays} days (reset to try again)`;
+document.getElementById("reset").onclick = async () => {
+  await api("/api/demo/reset", {});
+  for (const k of ["recart.cart", "recart.orders", "recart.seenMessages"]) localStorage.removeItem(k);
+  location.reload();
+};
+</script>
+  <div class="demo-footer">Hackathon demo · not affiliated with a real store · synthetic data</div>
+</body>
+</html>

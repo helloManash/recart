@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Your Orders (demo)</title>
+  <link rel="stylesheet" href="/css/store.css">
+</head>
+<body class="store">
+  <main class="az-page" style="max-width:1000px">
+    <h1 style="font-weight:400">Your Orders</h1>
+    <div id="list"></div>
+  </main>
+<script type="module">
+import { yen, mountHeader, getOrders, productArt, lang, escapeHtml } from "/js/store.js";
+const { me } = await mountHeader();
+const l = lang(me);
+const orders = getOrders();
+document.getElementById("list").innerHTML = orders.length ? orders.map((o) => `
+  <div class="az-box" style="margin-bottom:12px;padding:0;overflow:hidden;border:1px solid #d5d9d9">
+    <div style="background:#f0f2f2;padding:10px 16px;display:flex;gap:28px;flex-wrap:wrap;font-size:12px">
+      <span>ORDER PLACED<br><b>${new Date(o.at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</b></span>
+      <span>TOTAL<br><b>${yen(o.totalYen)}</b></span>
+      <span>POINTS USED<br><b>${yen(o.pointsYen)}</b></span>
+      <span style="margin-left:auto">ORDER # ${escapeHtml(o.id)}</span>
+    </div>
+    <div style="padding:12px 16px">
+      <b>Arriving tomorrow</b>${o.recovered ? ' <span class="muted">· finished from a ReCart reminder</span>' : ""}
+      ${o.items.map((i) => `<div class="item-row">${productArt(i.image, 70)}<span>${escapeHtml(i.title[l] || i.title.en)} × ${i.quantity}</span></div>`).join("")}
+    </div>
+  </div>`).join("") : '<div class="az-box">No orders yet. <a href="/store/">Start shopping</a></div>';
+</script>
+  <div class="demo-footer">Hackathon demo · not affiliated with a real store · synthetic data</div>
+</body>
+</html>

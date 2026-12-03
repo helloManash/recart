@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Amazon.co.jp (demo)</title>
+  <link rel="stylesheet" href="/css/store.css">
+</head>
+<body class="store">
+  <main class="az-page"><div class="pdp" id="pdp"></div></main>
+<script type="module">
+import { api, yen, mountHeader, addToCart, productArt, stars, priceHtml, deliveryText, lang, title, escapeHtml } from "/js/store.js";
+
+const { me } = await mountHeader();
+const l = lang(me);
+const { products } = await api("/api/catalog");
+const p = products.find((x) => x.asin === new URLSearchParams(location.search).get("asin")) || products[0];
+document.title = `${p.title.en} : Amazon.co.jp (demo)`;
+const pts = me.points.map((a) => `<li>${escapeHtml(a.programName[l] || a.programName.en)}: ${a.balance.toLocaleString("en-US")} pts, can pay ${yen(Math.min(a.balance, p.priceYen))}</li>`).join("");
+
+document.getElementById("pdp").innerHTML = `
+  <div class="art">${productArt(p.image, 360)}</div>
+  <div>
+    <a>Visit the ${escapeHtml(p.brand)} Store</a>
+    <h1>${title(p, l)}</h1>
+    <div>${p.rating} ${stars(p.rating, p.reviews)} ratings</div>
+    <hr>
+    <div>${priceHtml(p)}</div>
+    <p class="muted">Tax included. ${p.prime ? '<span class="prime">✓prime</span>' : ""}</p>
+    ${pts ? `<div class="az-box" style="border:1px solid #d5d9d9"><b>Pay with points</b><ul style="margin:6px 0 0 18px;padding:0">${pts}</ul></div>` : ""}
+    <h3>About this item</h3>
+    <ul><li>${escapeHtml(p.category)} · by ${escapeHtml(p.brand)}</li><li>Demo product with synthetic data.</li></ul>
+  </div>
+  <div class="buybox">
+    <div>${priceHtml(p)}</div>
+    <div class="muted">${deliveryText(p)}</div>
+    <div class="muted">📍 Deliver to ${escapeHtml(me.name)} - Tokyo 153-0064</div>
+    <div class="instock">In stock</div>
+    <label>Quantity: <select id="qty">${[1, 2, 3, 4, 5].map((n) => `<option>${n}</option>`).join("")}</select></label>
+    <button class="az-btn" id="add">Add to Cart</button>
+    <button class="az-btn orange" id="buy">Buy Now</button>
+    <div class="muted">Ships from and sold by Amazon.co.jp</div>
+  </div>`;
+
+const qty = () => Number(document.getElementById("qty").value);
+document.getElementById("add").addEventListener("click", () => {
+  addToCart(p.asin, qty());
+  location.href = "/store/cart.html?added=" + p.asin;
+});
+document.getElementById("buy").addEventListener("click", async () => {
+  const { purchaseId } = await api("/api/cart/checkout", { customerId: me.id, items: [{ asin: p.asin, quantity: qty() }] });
+  location.href = `/store/spc.html?purchase=${encodeURIComponent(purchaseId)}&buynow=1`;
+});
+</script>
+  <div class="demo-footer">Hackathon demo · not affiliated with a real store · synthetic data</div>
+</body>
+</html>

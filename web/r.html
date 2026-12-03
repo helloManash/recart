@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>Opening checkout… (demo)</title>
+  <link rel="stylesheet" href="/css/store.css">
+</head>
+<body class="store">
+  <main class="az-page" style="max-width:700px">
+    <div class="az-box" id="msg">Opening your checkout with points applied…</div>
+  </main>
+<script type="module">
+// One-time ReCart link: /r.html?t=<token>. Reopens checkout with the offered points applied and
+// marks the order that follows as recovered.
+import { api } from "/js/common.js";
+const token = new URLSearchParams(location.search).get("t") || "";
+try {
+  const { url } = await api("/api/link/open", { token });
+  location.replace(url);
+} catch (error) {
+  const box = document.getElementById("msg");
+  box.textContent = `${error.message} `;
+  const a = document.createElement("a");
+  a.href = "/store/";
+  a.textContent = "Go to the store";
+  box.append(a);
+}
+</script>
+  <div class="demo-footer">Hackathon demo · not affiliated with a real store · synthetic data</div>
+</body>
+</html>

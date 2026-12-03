@@ -1,0 +1,127 @@
+/* Storefront look, phone-first. */
+body.store { background: #e3e6e6; margin: 0; font-family: "Amazon Ember", Arial, "Hiragino Sans", "Noto Sans JP", sans-serif; color: #0f1111; font-size: 14px; }
+.store a { color: #007185; text-decoration: none; }
+.store .muted { color: #565959; font-size: 12px; }
+.store .hidden { display: none !important; }
+
+.az-header { position: sticky; top: 0; z-index: 20; }
+.az-top { background: #131921; color: #fff; display: flex; align-items: center; gap: 10px; padding: 8px 10px; flex-wrap: wrap; }
+.az-top a, .az-top label { color: #fff; }
+.az-logo { font-weight: 700; font-size: 22px; letter-spacing: -1px; color: #fff !important; padding: 2px 4px; }
+.az-logo span { font-size: 13px; font-weight: 400; }
+.az-deliver, .az-account, .az-orders, .az-cart { display: flex; flex-direction: column; font-size: 12px; line-height: 1.2; }
+.az-deliver b, .az-orders b, .az-cart b { font-size: 14px; }
+.az-account select { background: transparent; color: #fff; border: 0; font-weight: 700; font-size: 14px; padding: 0; }
+.az-account select option { color: #000; }
+.az-search { flex: 1; display: flex; min-width: 240px; height: 40px; border-radius: 6px; overflow: hidden; }
+.az-search select { background: #e6e6e6; border: 0; padding: 0 6px; font-size: 12px; }
+.az-search input { flex: 1; border: 0; padding: 0 10px; font-size: 15px; min-width: 0; }
+.az-search button { background: #febd69; border: 0; width: 46px; font-size: 18px; cursor: pointer; }
+.az-cart { flex-direction: row; align-items: flex-end; gap: 4px; }
+.az-cart span { background: #f08804; color: #131921; font-weight: 700; border-radius: 10px; padding: 1px 7px; font-size: 14px; }
+.az-sub { background: #232f3e; display: flex; gap: 14px; padding: 7px 10px; overflow-x: auto; white-space: nowrap; font-size: 13px; }
+.az-sub a { color: #fff !important; }
+.az-points { color: #ffd814; margin-left: auto; }
+
+.az-page { max-width: 1500px; margin: 0 auto; padding: 12px; }
+.az-hero { background: linear-gradient(180deg, #7ed0c1 0%, #e3e6e6 100%); border-radius: 0; padding: 28px 20px 70px; margin: -12px -12px -50px; }
+.az-hero h2 { margin: 0; font-size: 28px; font-weight: 700; color: #0f1111; }
+.az-hero p { margin: 6px 0 0; font-size: 15px; }
+.az-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; position: relative; }
+.az-card { background: #fff; padding: 14px; display: flex; flex-direction: column; gap: 6px; }
+.az-card .art { display: grid; place-items: center; background: #f7f7f7; height: 200px; }
+.az-card .t { font-size: 15px; line-height: 1.3; color: #0f1111 !important; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.stars { color: #de7921; letter-spacing: 1px; font-size: 15px; }
+.reviews { font-size: 13px; }
+.price { font-size: 26px; font-weight: 400; }
+.price sup { font-size: 13px; top: -0.8em; position: relative; }
+.list { color: #565959; font-size: 12px; }
+.deal { background: #cc0c39; color: #fff; font-size: 12px; font-weight: 700; padding: 2px 5px; border-radius: 2px; vertical-align: middle; }
+.prime { color: #1a98ff; font-weight: 700; font-style: italic; }
+.pts { color: #b12704; font-size: 13px; }
+
+.az-btn { background: #ffd814; border: 1px solid #fcd200; border-radius: 20px; padding: 9px 14px; font-size: 14px; cursor: pointer; width: 100%; color: #0f1111; }
+.az-btn.orange { background: #ffa41c; border-color: #ff8f00; }
+.az-btn.white { background: #fff; border-color: #d5d9d9; }
+.az-btn:disabled { opacity: .5; cursor: not-allowed; }
+.az-box { background: #fff; padding: 16px 18px; border-radius: 8px; }
+.az-flash { background: #fff; border-left: 4px solid #067d62; padding: 10px 14px; margin-bottom: 12px; }
+.az-flash.warn { border-color: #c45500; }
+
+/* product page */
+.pdp { display: grid; grid-template-columns: minmax(260px, 460px) 1fr 260px; gap: 22px; background: #fff; padding: 18px; }
+.pdp h1 { font-size: 22px; font-weight: 400; margin: 0 0 6px; line-height: 1.3; }
+.pdp .art { display: grid; place-items: center; }
+.buybox { border: 1px solid #d5d9d9; border-radius: 8px; padding: 16px; display: flex; flex-direction: column; gap: 10px; align-self: start; }
+.instock { color: #007600; font-size: 18px; }
+
+/* cart */
+.cart-wrap { display: grid; grid-template-columns: 1fr 300px; gap: 16px; align-items: start; }
+.cart-line { display: grid; grid-template-columns: 140px 1fr auto; gap: 14px; border-top: 1px solid #ddd; padding: 14px 0; }
+.qty { display: inline-flex; align-items: center; border: 3px solid #ffd814; border-radius: 20px; overflow: hidden; }
+.qty button { background: #fff; border: 0; width: 32px; height: 28px; font-size: 16px; cursor: pointer; }
+.qty span { min-width: 28px; text-align: center; font-weight: 700; }
+
+/* SPC */
+.spc-top { background: linear-gradient(#fff, #f3f3f3); border-bottom: 1px solid #ddd; padding: 12px 16px; display: flex; align-items: center; gap: 12px; }
+.spc-top .az-logo { color: #0f1111 !important; }
+.spc-top h1 { flex: 1; text-align: center; font-size: 24px; font-weight: 400; margin: 0; }
+.spc-top .lock { color: #565959; font-size: 18px; }
+.spc { max-width: 1150px; margin: 0 auto; padding: 14px; display: grid; grid-template-columns: 1fr 300px; gap: 18px; align-items: start; }
+.spc-step { background: #fff; border-radius: 8px; padding: 16px 18px; margin-bottom: 12px; display: grid; grid-template-columns: 28px 1fr auto; gap: 8px 12px; }
+.spc-step .n { font-weight: 700; font-size: 18px; }
+.spc-step h3 { margin: 0; font-size: 18px; }
+.spc-step .body { grid-column: 2 / 4; }
+.spc-step .change { font-size: 13px; }
+.points-row { display: flex; align-items: center; gap: 12px; padding: 10px; border: 1px solid #d5d9d9; border-radius: 8px; margin: 8px 0; cursor: pointer; }
+.points-row.applied { border: 2px solid #007185; background: #edfdff; }
+.points-row input { width: 20px; height: 20px; accent-color: #007185; }
+.chip { color: #fff; font-weight: 700; border-radius: 6px; width: 42px; height: 28px; display: grid; place-items: center; font-size: 12px; }
+.summary { position: sticky; top: 12px; }
+.summary .row { display: flex; justify-content: space-between; margin: 6px 0; font-size: 13px; }
+.summary .row.pts { color: #b12704; }
+.summary .grand { font-size: 18px; font-weight: 700; color: #b12704; border-top: 1px solid #ddd; padding-top: 10px; margin-top: 10px; }
+.recart-banner { background: #fff; border: 2px solid #067d62; border-radius: 8px; padding: 12px 16px; margin: 0 0 12px; }
+.recart-banner b { color: #067d62; }
+.item-row { display: flex; gap: 12px; align-items: center; padding: 8px 0; }
+
+/* demo controls */
+.demo-fab { position: fixed; right: 12px; bottom: 12px; z-index: 50; }
+.demo-toggle { width: 40px; height: 40px; border-radius: 20px; border: 1px solid #aaa; background: #fffc; font-size: 18px; cursor: pointer; }
+.demo-body { position: absolute; right: 0; bottom: 48px; width: 270px; background: #fff; border: 1px solid #ccc; border-radius: 8px; padding: 12px; box-shadow: 0 4px 16px #0003; }
+.demo-body button { display: block; width: 100%; margin: 6px 0; background: #f0f2f2; border: 1px solid #ccc; border-radius: 6px; padding: 8px; cursor: pointer; text-align: left; }
+
+@media (max-width: 800px) {
+  .az-deliver, .az-orders, .az-points, .az-search select { display: none; }
+  .az-search { order: 9; flex-basis: 100%; }
+  .az-logo { flex: 1; }
+  .az-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .az-card .art { height: 150px; }
+  .az-card .art svg { width: 140px; height: 140px; }
+  .price { font-size: 20px; }
+  .pdp, .cart-wrap, .spc { grid-template-columns: 1fr; }
+  .cart-line { grid-template-columns: 90px 1fr; }
+  .cart-line svg { width: 90px; height: 90px; }
+  .spc-top h1 { font-size: 18px; }
+  .summary { position: static; order: -1; }
+}
+
+/* Static demo additions: footer line, ReCart message toast, inbox. */
+body { padding-bottom: 30px; }
+.demo-footer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: #232f3e; color: #ddd; font-size: 12px; text-align: center; padding: 6px 8px; font-family: Arial, sans-serif; }
+.demo-fab { bottom: 40px; }
+.az-inbox i { font-style: normal; background: #f08804; color: #131921; font-weight: 700; border-radius: 10px; padding: 0 6px; margin-left: 2px; }
+.recart-toast { position: fixed; top: 14px; right: 14px; z-index: 60; width: min(380px, calc(100vw - 28px)); background: #fff; border-radius: 12px; box-shadow: 0 6px 24px #0004; padding: 12px 14px; border-top: 4px solid #067d62; animation: rt-in .25s ease-out; }
+@keyframes rt-in { from { transform: translateY(-12px); } to { transform: none; } }
+.rt-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: #565959; }
+.rt-close { background: none; border: 0; font-size: 20px; cursor: pointer; color: #565959; }
+.rt-text { margin: 6px 0 4px; font-size: 14px; line-height: 1.45; }
+.rt-en { color: #565959; font-size: 12px; margin-bottom: 8px; }
+.rt-actions { display: flex; align-items: center; gap: 14px; }
+.rt-actions .az-btn, .inbox-msg .az-btn { display: inline-block; width: auto; padding: 6px 16px; color: #0f1111 !important; text-align: center; }
+.inbox-msg { background: #fff; border: 1px solid #d5d9d9; border-radius: 8px; padding: 12px 16px; margin-bottom: 10px; }
+.inbox-msg.unread { border-left: 4px solid #f08804; }
+.inbox-msg .meta { font-size: 12px; color: #565959; display: flex; justify-content: space-between; }
+.inbox-msg .reasons { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+.inbox-msg .reasons button { background: #f0f2f2; border: 1px solid #d5d9d9; border-radius: 14px; padding: 3px 10px; font-size: 12px; cursor: pointer; }
+.inbox-msg code { font-size: 12px; color: #565959; word-break: break-all; }

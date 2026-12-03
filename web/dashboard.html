@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>ReCart dashboard</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <div class="nav">
+    <a class="logo" href="/">ReCart</a>
+    <span class="demo-tag">dashboard</span> <a href="/store/" target="_blank" style="margin-left:10px">Open the store</a>
+    <span class="spacer"></span>
+    <span id="llm" class="pill">LLM …</span>
+    <select id="view"><option value="live">Live demo</option><option value="simulated">Simulated batch</option></select>
+  </div>
+  <div class="page">
+    <div class="kpis" id="kpis"></div>
+
+    <div class="two" style="margin-top:16px">
+      <div class="card">
+        <h2>Funnel</h2>
+        <table id="funnel"></table>
+        <p class="muted" id="funnel-note"></p>
+      </div>
+      <div class="card">
+        <h2>Why customers didn't use their points</h2>
+        <table id="reasons"></table>
+        <button class="btn secondary" id="insights" style="margin-top:10px">Summarise reasons</button>
+        <pre id="insight" class="muted" style="white-space:pre-wrap"></pre>
+      </div>
+    </div>
+
+    <div class="two" style="margin-top:16px">
+      <div class="card">
+        <h2>Guardrails at work</h2>
+        <p class="muted">Drop-offs ReCart chose not to contact, and why. Consent, frequency cap and channel rules are code, not model output. (Quiet hours are off in this online demo.)</p>
+        <table id="skips"></table>
+        <h2 style="margin-top:14px">Channels used</h2>
+        <table id="channels"></table>
+      </div>
+      <div class="card">
+        <h2>Live events</h2>
+        <div class="timeline" id="timeline"></div>
+      </div>
+    </div>
+
+    <div class="two" style="margin-top:16px">
+      <div class="card">
+        <h2>Simulated batch</h2>
+        <p class="muted">Runs synthetic drop-offs through the same pipeline in your browser (rules, templates, voice, Alexa and message paths, links, orders), with customer behaviour from the assumptions below. It's an illustration, not a forecast.</p>
+        <label>Drop-offs <input id="sim-count" type="number" value="500" min="10" max="2000" style="width:90px"></label>
+        <button class="btn" id="sim-run">Run</button>
+        <table id="assumptions" style="margin-top:10px"></table>
+      </div>
+      <div class="card">
+        <h2>What-if: one month in JP</h2>
+        <p class="muted">Plug in your own assumptions. Nothing here comes from production data.</p>
+        <table>
+          <tr><td>SPC drop-offs a day where points could pay part of the order</td><td><input id="w-drops" type="number" value="5000" style="width:100px"></td></tr>
+          <tr><td>Share we may contact (consent, quiet hours, caps)</td><td><input id="w-contact" type="number" value="40" style="width:60px"> %</td></tr>
+          <tr><td>Contacted customers who come back and order</td><td><input id="w-conv" type="number" value="8" style="width:60px"> %</td></tr>
+          <tr><td>Average order value</td><td>¥ <input id="w-aov" type="number" value="3500" style="width:90px"></td></tr>
+          <tr><td>Share of the order paid with points</td><td><input id="w-pts" type="number" value="35" style="width:60px"> %</td></tr>
+        </table>
+        <div class="kpis" style="margin-top:10px" id="whatif"></div>
+      </div>
+    </div>
+  </div>
+
+<script type="module">
+import { api, yen, onEvents, escapeHtml } from "/js/common.js";
+
+let metrics = null;
+const SKIP_LABELS = {
+  no_marketing_consent: "No marketing consent",
+  no_usable_points: "No usable points",
+  savings_below_threshold: "Points would save too little",
+  frequency_cap: "Contacted recently (frequency cap)",
+  quiet_hours: "Quiet hours in the customer's time zone",
+  no_permitted_channel: "No channel the customer allowed",
+  order_already_placed: "Order was placed after all",
+  unknown_customer: "Unknown customer",
+};
+
+function bars(rows, max, cls = "") {
+  return rows.map(([label, value, note = ""]) => `<tr><td style="width:46%">${escapeHtml(label)}</td><td><div class="bar ${cls}" style="width:${max ? Math.max(2, (value / max) * 100) : 2}%"></div></td><td style="width:70px;text-align:right">${value}${note}</td></tr>`).join("");
+}
+
+function render() {
+  if (!metrics) return;
+  const view = document.getElementById("view").value;
+  const f = metrics[view];
+  const rate = f.dropOffs ? Math.round((f.recovered / f.dropOffs) * 1000) / 10 : 0;
+  const reached = f.contacted ? Math.round((f.recovered / f.contacted) * 1000) / 10 : 0;
+  document.getElementById("kpis").innerHTML = [
+    ["Drop-offs", f.dropOffs],
+    ["Contacted", f.contacted],
+    ["Said yes", f.accepted],
+    ["Recovered orders", f.recovered],
+    ["Recovery rate", `${rate}%`, `${reached}% of contacted`],
+    ["GMS recovered", yen(f.gmsRecoveredYen)],
+    ["Points redeemed", yen(f.pointsRedeemedYen)],
+  ].map(([label, value, sub]) => `<div class="kpi"><div class="muted">${label}</div><div class="value">${value}</div>${sub ? `<div class="muted">${sub}</div>` : ""}</div>`).join("");
+
+  const steps = [["Dropped off SPC", f.dropOffs], ["Eligible and contacted", f.contacted], ["Engaged (answered, replied, acted)", f.engaged], ["Said yes", f.accepted], ["Link sent", f.linksSent], ["Tapped the link", f.clicked], ["Placed the order", f.recovered]];
+  document.getElementById("funnel").innerHTML = bars(steps, f.dropOffs || 1);
+  document.getElementById("funnel-note").textContent = view === "simulated" ? "Simulated customers, synthetic carts, behaviour from the stated assumptions." : "Only the live demo customers.";
+
+  const reasonRows = Object.entries(f.reasons).sort((a, b) => b[1] - a[1]).map(([k, v]) => [metrics.reasonLabels[k] || k, v]);
+  const maxR = Math.max(1, ...reasonRows.map((r) => r[1]));
+  document.getElementById("reasons").innerHTML = reasonRows.length ? bars(reasonRows, maxR, "alt") : '<tr><td class="muted">No reasons collected yet.</td></tr>';
+
+  const skipRows = Object.entries(f.skippedByReason).sort((a, b) => b[1] - a[1]).map(([k, v]) => [SKIP_LABELS[k] || k, v]);
+  document.getElementById("skips").innerHTML = skipRows.length ? bars(skipRows, Math.max(1, ...skipRows.map((r) => r[1])), "alt") : '<tr><td class="muted">None yet.</td></tr>';
+  const ch = Object.entries(f.byChannel).filter(([, v]) => v > 0).map(([k, v]) => [{ voice: "Voice call", alexa: "Alexa", sms: "SMS", push: "In-app message" }[k] || k, v]);
+  document.getElementById("channels").innerHTML = ch.length ? bars(ch, Math.max(1, ...ch.map((r) => r[1])), "ok") : '<tr><td class="muted">None yet.</td></tr>';
+
+  document.getElementById("assumptions").innerHTML = Object.entries(metrics.assumptions).map(([k, v]) => `<tr><td>${k.replace(/([A-Z])/g, " $1").toLowerCase()}</td><td>${Math.round(v * 100)}%</td></tr>`).join("");
+}
+
+function whatIf() {
+  const v = (id) => Number(document.getElementById(id).value) || 0;
+  const orders = v("w-drops") * 30 * (v("w-contact") / 100) * (v("w-conv") / 100);
+  const gms = orders * v("w-aov");
+  document.getElementById("whatif").innerHTML = [
+    ["Recovered orders a month", Math.round(orders).toLocaleString("en-US")],
+    ["GMS recovered a month", yen(gms)],
+    ["Points redeemed a month", yen(gms * (v("w-pts") / 100))],
+  ].map(([l, val]) => `<div class="kpi"><div class="muted">${l}</div><div class="value" style="font-size:20px">${val}</div></div>`).join("");
+}
+for (const id of ["w-drops", "w-contact", "w-conv", "w-aov", "w-pts"]) document.getElementById(id).addEventListener("input", whatIf);
+
+async function refresh() {
+  metrics = await api("/api/metrics");
+  render();
+}
+let pending = null;
+function scheduleRefresh() {
+  clearTimeout(pending);
+  pending = setTimeout(refresh, 300);
+}
+
+function line(event) {
+  const t = new Date(event.at).toLocaleTimeString();
+  const who = event.customerId ? ` ${event.customerId.replace("demo-", "")}` : "";
+  let extra = "";
+  if (event.type === "recart.skipped") extra = ` → ${SKIP_LABELS[event.reason] || event.reason}`;
+  if (event.type === "recart.planned") extra = ` via ${event.channel} [${event.source}]`;
+  if (event.type === "call.turn") extra = `: ${event.turn.role}: ${event.turn.text.slice(0, 70)}`;
+  if (event.type === "recart.reason") extra = ` → ${event.category}`;
+  if (event.type === "order.recovered") extra = ` ${yen(event.totalYen)} (points ${yen(event.pointsYen)})`;
+  if (event.type === "sim.completed") extra = ` ${event.count} simulated drop-offs`;
+  return `<div>${t} <b>${event.type}</b>${escapeHtml(who + extra)}</div>`;
+}
+
+onEvents((event) => {
+  const box = document.getElementById("timeline");
+  if (event.type === "sync") {
+    scheduleRefresh();
+    return;
+  }
+  if (event.type === "hello") {
+    box.innerHTML = event.timeline.slice().reverse().map(line).join("");
+    return;
+  }
+  box.insertAdjacentHTML("afterbegin", line(event));
+  if (event.type === "sim.completed") document.getElementById("view").value = "simulated";
+  scheduleRefresh();
+});
+
+document.getElementById("view").onchange = render;
+document.getElementById("sim-run").onclick = async (e) => {
+  e.target.disabled = true;
+  e.target.textContent = "Running…";
+  try { await api("/api/demo/simulate", { count: Number(document.getElementById("sim-count").value) || 500, seed: Date.now() % 100000 }); }
+  finally { e.target.disabled = false; e.target.textContent = "Run"; }
+};
+document.getElementById("insights").onclick = async (e) => {
+  e.target.disabled = true;
+  document.getElementById("insight").textContent = "Thinking…";
+  try {
+    const { text, source } = await api("/api/insights", {});
+    document.getElementById("insight").textContent = text;
+  } finally { e.target.disabled = false; }
+};
+
+const pill = document.getElementById("llm");
+pill.textContent = "Static demo · template agent";
+pill.className = "pill off";
+whatIf();
+refresh();
+</script>
+  <div class="demo-footer">Hackathon demo · not affiliated with a real store · synthetic data</div>
+</body>
+</html>

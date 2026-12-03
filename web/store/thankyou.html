@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Thank you, order placed (demo)</title>
+  <link rel="stylesheet" href="/css/store.css">
+</head>
+<body class="store">
+  <main class="az-page" style="max-width:900px">
+    <div class="az-box">
+      <h1 style="color:#067d62;font-size:20px;margin:0 0 8px">✓ Order placed, thank you!</h1>
+      <p>Confirmation will be sent to your email. Order number <b id="order"></b></p>
+      <div id="sum" style="max-width:380px"></div>
+      <div id="recart" class="recart-banner hidden" style="margin-top:12px">You finished this order from your ReCart reminder.</div>
+      <p><a href="/store/orders.html">Review or edit your orders</a> · <a href="/store/">Continue shopping</a></p>
+    </div>
+  </main>
+<script type="module">
+import { yen, mountHeader, getOrders } from "/js/store.js";
+await mountHeader();
+const id = new URLSearchParams(location.search).get("order");
+const o = getOrders().find((x) => x.id === id);
+document.getElementById("order").textContent = id;
+if (o) {
+  document.getElementById("sum").innerHTML = `
+    <div class="summary"><div class="row"><span>Order total</span><span>${yen(o.totalYen)}</span></div>
+    ${o.pointsYen ? `<div class="row pts"><span>Paid with points</span><span>-${yen(o.pointsYen)}</span></div>` : ""}
+    <div class="row grand"><span>Charged to card</span><span>${yen(o.chargedYen)}</span></div></div>`;
+  if (o.recovered) document.getElementById("recart").classList.remove("hidden");
+}
+</script>
+  <div class="demo-footer">Hackathon demo · not affiliated with a real store · synthetic data</div>
+</body>
+</html>
