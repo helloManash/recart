@@ -18,6 +18,7 @@
   </main>
 <script type="module">
 import { api, yen, mountHeader, escapeHtml } from "/js/store.js";
+import { openWizard } from "/js/enroll-wizard.js";
 
 const { me } = await mountHeader();
 const flash = document.getElementById("flash");
@@ -113,8 +114,21 @@ document.querySelector("main").addEventListener("click", async (e) => {
   try {
     if (t.dataset.enroll) {
       say("");
-      open = t.dataset.enroll;
-      render();
+      const eligible = view.eligible.find((x) => x.program === t.dataset.enroll);
+      openWizard({
+        eligible,
+        me,
+        consent: view.consent,
+        onDone: (accounts, closed) => {
+          if (closed) return;
+          view = accounts;
+          justEnrolled = eligible.program;
+          const option = document.querySelector(`#customer option[value="${me.id}"]`);
+          if (option && accounts.consent.marketingContact) option.textContent = me.name;
+          render();
+          say(`<b class="tick-anim">✓</b> <b>${escapeHtml(eligible.programName.en)} enrolled.</b> You can now pay with these points at checkout.`);
+        },
+      });
     } else if (t.matches("[data-cancel]")) {
       open = null;
       render();
