@@ -2,9 +2,11 @@
 // Checks the signed link, loads that session from the database, and shows its cart with the recommended
 // points already applied. Amounts and the points program come from the stored record, never from the URL.
 // The URL carries a signature: no-referrer, noindex, no-store, and it is never logged.
+// POST /api/resume { sessionId, eventId }: an order was placed from the link; mark the session placed so
+// the link shows "not valid" from then on. (Same function as the page: the Hobby plan allows 12 functions.)
 import { withAuth } from "./_lib/auth.js";
 import { verifyResumeLink } from "./_lib/resume-link.js";
-import { getJson, putJson } from "./_lib/store.js";
+import { getJson, putJson, json, sameOrigin, readBody } from "./_lib/store.js";
 
 // Points program names in the event -> the program ids the store's checkout uses.
 const PROGRAM_IDS = { "V POINT": "VPoints", "Recruit Points": "RecruitPoints", "d POINT": "DocomoPoints" };
@@ -37,7 +39,23 @@ function send(res, status, html) {
 const notValid = (res) => send(res, 200, page("Link not valid", `<div class="az-box resume-bad"><h1>This link has expired or is not valid</h1>
   <p><a class="az-btn" style="display:inline-block;width:auto;padding:9px 22px" href="/store/cart.html">Go to your cart</a></p></div>`));
 
+async function complete(req, res) {
+  if (req.method !== "POST") return json(res, 405, { error: "POST only" });
+  if (!sameOrigin(req)) return json(res, 403, { error: "Forbidden" });
+  const body = await readBody(req);
+  const sessionId = String(body.sessionId || "").slice(0, 128);
+  const eventId = String(body.eventId || "").slice(0, 64);
+  const record = sessionId ? await getJson(`session:${sessionId}`) : null;
+  if (!record || !record.eventId || record.eventId !== eventId) return json(res, 404, { error: "Unknown session" });
+  if (record.status !== "placed") {
+    const now = new Date().toISOString();
+    await putJson(`session:${sessionId}`, { ...record, status: "placed", orderPlacedAt: now, placedVia: "resume-link", updatedAt: now });
+  }
+  return json(res, 200, { ok: true });
+}
+
 async function handler(req, res) {
+  if (req.method === "POST") return complete(req, res);
   if (req.method !== "GET") return notValid(res);
   const q = new URL(req.url, "https://x").searchParams;
   const link = verifyResumeLink({ sessionId: q.get("sessionId") || "", eventId: q.get("eventId") || "", exp: q.get("exp") || "", sig: q.get("sig") || "" });

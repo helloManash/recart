@@ -102,7 +102,7 @@ test("every bad link gets the same 'not valid' page and no cart data", async () 
 });
 
 test("after an order from the link, the same link is not valid", async () => {
-  const { default: complete } = await import("../api/resume-complete.js");
+  const complete = resume;
   const exp = String(Math.floor(Date.now() / 1000) + 3600);
   const link = url({ sessionId: "pur_r1", eventId, exp, sig: sign("pur_r1", eventId, exp) });
   assert.match((await run(resume, { method: "GET", url: link })).body, /applied with V POINT/);
