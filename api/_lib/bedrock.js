@@ -37,7 +37,8 @@ async function credentials(oidcToken) {
     let claims = "";
     try {
       const c = JSON.parse(Buffer.from(oidcToken.split(".")[1], "base64url").toString());
-      claims = ` [iss=${c.iss} aud=${c.aud} sub=${c.sub} exp_in=${Math.round(c.exp - Date.now() / 1000)}s]`;
+      const h = JSON.parse(Buffer.from(oidcToken.split(".")[0], "base64url").toString());
+      claims = ` [kid=${h.kid} alg=${h.alg} iat_ago=${Math.round(Date.now() / 1000 - c.iat)}s nbf_ago=${c.nbf ? Math.round(Date.now() / 1000 - c.nbf) : "-"}s iss=${c.iss} aud=${c.aud} sub=${c.sub} exp_in=${Math.round(c.exp - Date.now() / 1000)}s]`;
     } catch {}
     throw new Error(`STS ${r.status}: ${(xml.match(/<Message>([^<]*)/) || [])[1] || "error"}${claims}`);
   }
