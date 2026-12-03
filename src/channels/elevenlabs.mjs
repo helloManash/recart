@@ -1,5 +1,5 @@
 // ElevenLabs Conversational AI: places a real outbound phone call and reads the result afterwards.
-// Default route is a SIP trunk (our ReCart Store Chime SDK Voice Connector); set ELEVENLABS_PROVIDER=twilio for a
+// Default route is a SIP trunk (our Amazon Chime SDK Voice Connector); set ELEVENLABS_PROVIDER=twilio for a
 // Twilio number imported into ElevenLabs instead. Only outbound HTTPS from this server; nothing has to reach us.
 // Only synthetic order facts are sent: first name, items, totals and points. Never internal details.
 const BASE = "https://api.elevenlabs.io/v1/convai";

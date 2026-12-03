@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ReCart Store (demo)</title>
+  <title>Amazon.co.jp (demo)</title>
   <link rel="stylesheet" href="/css/store.css">
 </head>
 <body class="store">
@@ -15,7 +15,7 @@ const { me } = await mountHeader();
 const l = lang(me);
 const { products } = await api("/api/catalog");
 const p = products.find((x) => x.asin === new URLSearchParams(location.search).get("asin")) || products[0];
-document.title = `${p.title.en} : ReCart Store (demo)`;
+document.title = `${p.title.en} : Amazon.co.jp (demo)`;
 const pts = me.points.map((a) => `<li>${escapeHtml(a.programName[l] || a.programName.en)}: ${a.balance.toLocaleString("en-US")} pts, can pay ${yen(Math.min(a.balance, p.priceYen))}</li>`).join("");
 
 document.getElementById("pdp").innerHTML = `
@@ -39,7 +39,7 @@ document.getElementById("pdp").innerHTML = `
     <label>Quantity: <select id="qty">${[1, 2, 3, 4, 5].map((n) => `<option>${n}</option>`).join("")}</select></label>
     <button class="az-btn" id="add">Add to Cart</button>
     <button class="az-btn orange" id="buy">Buy Now</button>
-    <div class="muted">Ships from and sold by ReCart Store</div>
+    <div class="muted">Ships from and sold by Amazon.co.jp</div>
   </div>`;
 
 const qty = () => Number(document.getElementById("qty").value);

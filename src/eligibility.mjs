@@ -55,7 +55,7 @@ export function decideContact({ customer, purchase, contactsForCustomer = [], co
   if (permitted.length === 0) return { contact: false, reason: SKIP_REASONS.noChannel, offer };
   const channel = permitted.includes(customer.preferredChannel) ? customer.preferredChannel : permitted[0];
   // The link itself always arrives as a message: SMS if allowed, otherwise the Alexa app, otherwise an
-  // ReCart Store app push notification (transactional to the customer's own cart).
+  // Amazon app push notification (transactional to the customer's own cart).
   const linkChannel = customer.consent.sms ? "sms" : permitted.includes("alexa") ? "alexa" : "push";
   return { contact: true, channel, linkChannel, permitted, offer };
 }

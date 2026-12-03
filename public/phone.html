@@ -52,12 +52,12 @@
           <div class="idle" id="idle"><div class="clock" id="bigclock"></div><div>No calls</div><div class="sub" style="margin-top:14px">Waiting for ReCart…</div></div>
           <div class="ring hidden" id="ringing">
             <div class="avatar">a</div>
-            <div style="font-size:22px">ReCart Store</div>
+            <div style="font-size:22px">Amazon</div>
             <div class="sub">AI assistant · incoming call</div>
             <div class="callbtns"><button class="round red" id="decline">✕</button><button class="round green" id="accept">✆</button></div>
           </div>
           <div class="hidden" id="incall">
-            <div class="incall-head">ReCart Store (AI assistant) · <span id="call-timer">0:00</span> · <button class="linkish" id="hangup" style="color:#ff6b6b">End call</button></div>
+            <div class="incall-head">Amazon (AI assistant) · <span id="call-timer">0:00</span> · <button class="linkish" id="hangup" style="color:#ff6b6b">End call</button></div>
             <div id="transcript"></div>
             <div class="replies" id="replies"></div>
             <div class="say"><input id="say-text" placeholder="Say something…"><button id="say-btn">Send</button><button id="mic" title="Speak (Chrome speech recognition)">🎤</button></div>
@@ -187,7 +187,7 @@ document.getElementById("decline").onclick = async () => {
 function addMessage(m) {
   const box = document.getElementById("msgs");
   if (box.classList.contains("muted")) { box.classList.remove("muted"); box.innerHTML = ""; }
-  const from = m.channel === "sms" ? "SMS · ReCart Store" : m.channel === "alexa" ? "Alexa app" : "ReCart Store app";
+  const from = m.channel === "sms" ? "SMS · Amazon" : m.channel === "alexa" ? "Alexa app" : "Amazon app";
   const html = escapeHtml(m.text).replace(escapeHtml(m.link), `<a href="${m.link}" data-link="${m.link}">${escapeHtml(location.origin + m.link)}</a>`);
   box.insertAdjacentHTML("afterbegin", `<div class="msg"><div class="from">${from} · now</div>${html}</div>`);
   unread += 1;

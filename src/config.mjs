@@ -29,7 +29,7 @@ export const config = Object.freeze({
   ignoreQuietHours: env.RECART_IGNORE_QUIET_HOURS === "1", // demo convenience, off by default
   linkTtlHours: num("RECART_LINK_TTL_HOURS", 24),
 
-  // Gen AI (ReCart Store Bedrock Converse API). Disabled automatically when no AWS credentials are found.
+  // Gen AI (Amazon Bedrock Converse API). Disabled automatically when no AWS credentials are found.
   awsRegion: env.RECART_AWS_REGION || env.AWS_REGION || "us-west-2",
   awsProfile: env.RECART_AWS_PROFILE || env.AWS_PROFILE || "",
   // Defaults are on the internal "Supported" model list (Claude Sonnet / Haiku 4.5). Override if your account has others enabled.
@@ -40,7 +40,7 @@ export const config = Object.freeze({
   llmMode: env.RECART_LLM || "auto", // auto | bedrock | template
   llmTimeoutMs: num("RECART_LLM_TIMEOUT_MS", 12000),
 
-  // Text to speech with ReCart Store Polly. When unavailable the phone page falls back to the browser's voices.
+  // Text to speech with Amazon Polly. When unavailable the phone page falls back to the browser's voices.
   pollyEnabled: env.RECART_POLLY !== "0",
 
   // Where a recovery link sends the customer.

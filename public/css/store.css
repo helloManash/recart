@@ -1,5 +1,5 @@
 /* Storefront look, phone-first. */
-body.store { background: #e3e6e6; margin: 0; font-family: "ReCart Store Ember", Arial, "Hiragino Sans", "Noto Sans JP", sans-serif; color: #0f1111; font-size: 14px; }
+body.store { background: #e3e6e6; margin: 0; font-family: "Amazon Ember", Arial, "Hiragino Sans", "Noto Sans JP", sans-serif; color: #0f1111; font-size: 14px; }
 .store a { color: #007185; text-decoration: none; }
 .store .muted { color: #565959; font-size: 12px; }
 .store .hidden { display: none !important; }

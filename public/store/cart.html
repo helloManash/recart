@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ReCart Store Shopping Cart (demo)</title>
+  <title>Amazon.co.jp Shopping Cart (demo)</title>
   <link rel="stylesheet" href="/css/store.css">
 </head>
 <body class="store">
@@ -47,7 +47,7 @@ function render() {
         <a href="#" data-del="${c.asin}" style="margin-left:12px;font-size:12px">Delete</a></div>
       </div>
       <div style="font-weight:700;font-size:18px">${yen(c.quantity * c.p.priceYen)}</div>
-    </div>`).join("") : '<p>Your ReCart Store Cart is empty. <a href="/store/">Continue shopping</a></p>';
+    </div>`).join("") : '<p>Your Amazon Cart is empty. <a href="/store/">Continue shopping</a></p>';
   const label = `Subtotal (${count} item${count === 1 ? "" : "s"}): <b>${yen(sub)}</b>`;
   document.getElementById("sub1").innerHTML = lines.length ? label : "";
   document.getElementById("sub2").innerHTML = label;

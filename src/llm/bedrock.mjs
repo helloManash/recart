@@ -1,4 +1,4 @@
-// ReCart Store Bedrock Converse API client, plus a small JSON helper.
+// Amazon Bedrock Converse API client, plus a small JSON helper.
 // Only synthetic demo data is ever sent: cart lines, totals, points, and the simulated customer's words.
 
 import { awsPost, loadCredentials } from "./aws.mjs";

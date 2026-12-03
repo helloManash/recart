@@ -102,11 +102,11 @@ export async function mountHeader({ customers: given } = {}) {
   header.className = "az-header";
   header.innerHTML = `
     <div class="az-top">
-      <a class="az-logo" href="/store/">recart<span>.store</span></a>
+      <a class="az-logo" href="/store/">amazon<span>.co.jp</span></a>
       <div class="az-deliver"><span>Deliver to ${escapeHtml(me.name)}</span><b>Tokyo 153-0064</b></div>
       <form class="az-search" action="/store/" method="get">
         <select aria-label="Category"><option>All</option></select>
-        <input name="q" placeholder="Search ReCart Store" value="${escapeHtml(new URLSearchParams(location.search).get("q") || "")}">
+        <input name="q" placeholder="Search Amazon.co.jp" value="${escapeHtml(new URLSearchParams(location.search).get("q") || "")}">
         <button aria-label="Search">🔍</button>
       </form>
       <label class="az-account"><span>Hello, ${escapeHtml(me.name)}</span>

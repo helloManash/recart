@@ -45,26 +45,26 @@ function templateOpening(f, channel) {
     const text =
       channel === "alexa"
         ? `${f.customerFirstName}様、カートに商品が残っています。${f.pointsProgram}で${total}のうち${can}をお支払いいただけます。${pay}「アレクサ、注文を完了して」と話しかけてください。`
-        : `${f.customerFirstName}様、こんにちは。ReCart StoreのAIアシスタントです。先ほどのご注文がまだ完了していないようです。お持ちの${f.pointsProgram}で、ご注文金額${total}のうち${can}をお支払いいただけます。${pay}ポイントを適用したリンクをお送りしましょうか？`;
+        : `${f.customerFirstName}様、こんにちは。AmazonのAIアシスタントです。先ほどのご注文がまだ完了していないようです。お持ちの${f.pointsProgram}で、ご注文金額${total}のうち${can}をお支払いいただけます。${pay}ポイントを適用したリンクをお送りしましょうか？`;
     const subtitle =
       channel === "alexa"
         ? `${f.customerFirstName}, you have items waiting. Your ${f.pointsProgramEnglish} can pay ${can} of ${total}. Say "Alexa, finish my order".`
-        : `Hi ${f.customerFirstName}, this is ReCart Store's AI assistant. Your order isn't finished yet. Your ${f.pointsProgramEnglish} can pay ${can} of your ${total} order, so you'd pay ${f.coversWholeOrder ? "¥0" : left}. Shall I send you a link with the points applied?`;
+        : `Hi ${f.customerFirstName}, this is Amazon's AI assistant. Your order isn't finished yet. Your ${f.pointsProgramEnglish} can pay ${can} of your ${total} order, so you'd pay ${f.coversWholeOrder ? "¥0" : left}. Shall I send you a link with the points applied?`;
     return { text, subtitle };
   }
   const pay = f.coversWholeOrder ? "you'd pay nothing" : `you'd pay just ${left}`;
   const text =
     channel === "alexa"
       ? `${f.customerFirstName}, you have items waiting in your cart. Your ${f.pointsProgram} can pay ${can} of the ${total} total, so ${pay}. Say "Alexa, finish my order".`
-      : `Hi ${f.customerFirstName}, this is ReCart Store's AI assistant calling about the order you started. Your ${f.pointsProgram} can pay ${can} of your ${total} order, so ${pay}. Shall I send you a link with the points already applied?`;
+      : `Hi ${f.customerFirstName}, this is Amazon's AI assistant calling about the order you started. Your ${f.pointsProgram} can pay ${can} of your ${total} order, so ${pay}. Shall I send you a link with the points already applied?`;
   return { text, subtitle: text };
 }
 
 function templateMessage(f, link) {
   if (f.language === "ja") {
-    return `【ReCart Store】${f.pointsProgram}で${formatYen(f.pointsCanPayYen)}お支払いいただけます。ポイント適用済みでご注文を完了: ${link}`;
+    return `【Amazon】${f.pointsProgram}で${formatYen(f.pointsCanPayYen)}お支払いいただけます。ポイント適用済みでご注文を完了: ${link}`;
   }
-  return `ReCart Store: your ${f.pointsProgram} can pay ${formatYen(f.pointsCanPayYen)} of your order. Finish checkout with points applied: ${link}`;
+  return `Amazon: your ${f.pointsProgram} can pay ${formatYen(f.pointsCanPayYen)} of your order. Finish checkout with points applied: ${link}`;
 }
 
 const YES = /\b(yes|yeah|yep|sure|ok(ay)?|please|send( it)?|go ahead)\b|はい|お願い|送って|いいよ|うん|ええ/i;
@@ -151,7 +151,7 @@ function templateTurn(f, contact, utterance) {
 
 // ---------- model prompts ----------
 
-const SYSTEM_BASE = `You are ReCart, ReCart Store's AI assistant for Pay with Points customers in Japan who left checkout without ordering.
+const SYSTEM_BASE = `You are ReCart, Amazon's AI assistant for Pay with Points customers in Japan who left checkout without ordering.
 You speak briefly, warmly and politely, like a helpful store assistant, never pushy. You always say you are an AI assistant at the start of a call.
 Use only the facts provided. Never invent prices, points, discounts, deadlines or urgency. Never ask for card numbers, passwords, addresses or one-time codes.
 If the customer asks you to stop contacting them, confirm and end. If they decline, ask once, gently, why they didn't finish, then thank them and end.

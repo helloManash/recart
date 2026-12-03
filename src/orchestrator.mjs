@@ -272,8 +272,8 @@ export class Orchestrator {
     const url = `${this.config.publicBase || `http://127.0.0.1:${this.config.port}`}${message.link}`;
     const total = purchase.pricing.totalYen;
     const body = offer
-      ? `ReCart Store demo: ${customer.name}, your ${offer.programName.en} can pay Y${offer.usableYen.toLocaleString("en-US")} of your Y${total.toLocaleString("en-US")} order, so you'd pay Y${offer.remainingYen.toLocaleString("en-US")}. Finish here: ${url}`
-      : `ReCart Store demo: your items are waiting. Finish here: ${url}`;
+      ? `Amazon.co.jp demo: ${customer.name}, your ${offer.programName.en} can pay Y${offer.usableYen.toLocaleString("en-US")} of your Y${total.toLocaleString("en-US")} order, so you'd pay Y${offer.remainingYen.toLocaleString("en-US")}. Finish here: ${url}`
+      : `Amazon.co.jp demo: your items are waiting. Finish here: ${url}`;
     try {
       const r = await eum("SendTextMessage", { DestinationPhoneNumber: this.config.realSmsTo, MessageType: "TRANSACTIONAL", MessageBody: body }, { region: this.config.smsRegion, profile: this.config.awsProfile });
       message.delivery = { provider: "aws-eum", messageId: r.MessageId };

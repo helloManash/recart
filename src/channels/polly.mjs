@@ -1,4 +1,4 @@
-// ReCart Store Polly text to speech. Returns MP3 bytes, or null when Polly is off or unavailable
+// Amazon Polly text to speech. Returns MP3 bytes, or null when Polly is off or unavailable
 // (the phone page then speaks with the browser's own voices).
 
 import { awsPost, loadCredentials } from "../llm/aws.mjs";
