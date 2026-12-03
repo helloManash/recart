@@ -84,3 +84,14 @@ test("the CART_DROP event carries the chosen points and the reason", async () =>
   assert.ok(m.selectionReason.length > 10);
   assert.equal(sent[0].alternativePaymentMethods[0].pointsProgramName, "d POINT");
 });
+
+test("without Bedrock the event still gets a customer message from the template", async () => {
+  const sent = [];
+  globalThis.fetch = async (url, init) => { sent.push(JSON.parse(init.body)); return new Response("{}", { status: 200 }); };
+  const s = session("+910000000001");
+  s.customer.locale = "ja-JP";
+  s.pointsAccounts = [{ programName: "V POINT", available: 1200 }];
+  await call(cartDrop, { sessionId: "pur_msg", session: s });
+  assert.equal(sent[0].customerMessage.generatedBy, "template");
+  assert.match(sent[0].customerMessage.text, /1,200円分/);
+});

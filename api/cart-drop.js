@@ -2,6 +2,7 @@
 // stores it, and sends it to the voice queue (QUEUE_URL). Sends at most once per session.
 import { randomUUID } from "node:crypto";
 import { chooseBestPoints } from "./_lib/choose.js";
+import { customerMessage } from "./_lib/message.js";
 import { putJson, getJson, pushEvent, readBody, cleanSession, json, sameOrigin, dbConnected, incr, decr, getNumber, eventLimits, maskPhone } from "./_lib/store.js";
 
 const QUEUE_URL = process.env.QUEUE_URL || "https://voice-automation-workflow-1732046ca1be2525.v0.build/api/queue";
@@ -69,6 +70,9 @@ export default async function handler(req, res) {
       const { maxEventsPerCustomer, windowHours } = eventLimits();
       delivery = { sent: false, reason: `limit reached: ${maxEventsPerCustomer} events per customer${windowHours ? ` per ${windowHours} h` : ""}` };
     } else {
+      // Only events that will really be sent get a Claude-written line (keeps Bedrock calls to a few).
+      const msg = await customerMessage({ locale: event.customer.locale, suggestion: event.suggestedPaymentMethod, totalYen: event.cart.total.amount, oidcToken: req.headers["x-vercel-oidc-token"] });
+      if (msg) event.customerMessage = msg;
       try {
         const r = await fetch(QUEUE_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(event), signal: AbortSignal.timeout(10000) });
         delivery = { sent: r.ok, status: r.status, response: (await r.text()).slice(0, 300) };
