@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { chooseBestPoints } from "./_lib/choose.js";
 import { customerMessage } from "./_lib/message.js";
+import { currentConsent } from "./consent.js";
 import { putJson, getJson, pushEvent, readBody, cleanSession, json, sameOrigin, dbConnected, incr, decr, getNumber, eventLimits, maskPhone } from "./_lib/store.js";
 
 const QUEUE_URL = process.env.QUEUE_URL || "https://voice-automation-workflow-1732046ca1be2525.v0.build/api/queue";
@@ -63,8 +64,14 @@ export default async function handler(req, res) {
       ...suggestion(s),
     };
 
+    // Consent: the record saved at enrollment wins; otherwise what the page sent with the session.
+    const saved = s.customer.id ? await currentConsent(s.customer.id) : null;
+    const consent = saved?.consent || s.consent || null;
+    event.consent = consent ? { ...consent, source: saved ? "enrollment" : "session", recordedAt: saved?.recordedAt || null } : null;
+
     let delivery;
-    if (!event.customer.phoneNumber) delivery = { sent: false, reason: "no phone number on the session" };
+    if (!consent?.marketingContact || !consent?.voiceCalls) delivery = { sent: false, reason: consent ? "customer has not allowed promotional phone calls" : "no consent on record" };
+    else if (!event.customer.phoneNumber) delivery = { sent: false, reason: "no phone number on the session" };
     else if (!ALLOWED.includes(event.customer.phoneNumber)) delivery = { sent: false, reason: "phone number not in ALLOWED_PHONES" };
     else if (!(await reserveSlot(event.customer.phoneNumber))) {
       const { maxEventsPerCustomer, windowHours } = eventLimits();

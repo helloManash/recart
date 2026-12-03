@@ -18,8 +18,9 @@ export async function getJson(key) {
   const v = await redis("GET", key);
   return v ? JSON.parse(v) : null;
 }
-export async function putJson(key, value) {
-  await redis("SET", key, JSON.stringify(value), "EX", TTL_SECONDS);
+export async function putJson(key, value, { keep = false } = {}) {
+  if (keep) await redis("SET", key, JSON.stringify(value));
+  else await redis("SET", key, JSON.stringify(value), "EX", TTL_SECONDS);
 }
 export async function pushEvent(event) {
   await redis("LPUSH", "events", JSON.stringify(event));
@@ -42,10 +43,13 @@ export async function decr(key) {
 export async function getNumber(key) {
   return Number((await redis("GET", key)) || 0);
 }
-export async function pushList(key, value, keep = 50) {
+export async function del(...keys) {
+  if (keys.length) await redis("DEL", ...keys);
+}
+export async function pushList(key, value, keep = 50, ttlSeconds = 0) {
   await redis("LPUSH", key, JSON.stringify(value));
   await redis("LTRIM", key, 0, keep - 1);
-  await redis("EXPIRE", key, 86400);
+  if (ttlSeconds > 0) await redis("EXPIRE", key, ttlSeconds);
 }
 export async function readList(key, n = 50) {
   return ((await redis("LRANGE", key, 0, n - 1)) || []).map((s) => JSON.parse(s));
@@ -76,6 +80,7 @@ export function cleanSession(b) {
   const phone = clip(b?.customer?.phoneNumber, 20).replace(/[\s-]/g, "");
   return {
     sessionId: clip(b?.sessionId, 80),
+    consent: b?.consent ? Object.fromEntries(["marketingContact", "email", "sms", "voiceCalls", "alexaNotifications"].map((k) => [k, Boolean(b.consent[k])])) : null,
     customer: { id: clip(b?.customer?.id, 60), name: clip(b?.customer?.name, 60), phoneNumber: PHONE.test(phone) ? phone : "", locale: clip(b?.customer?.locale || "en-US", 10) },
     cart: {
       items: (Array.isArray(b?.cart?.items) ? b.cart.items : []).slice(0, 20).map((i) => ({ asin: clip(i.asin, 20), title: clip(i.title, 120), quantity: int(i.quantity), amount: int(i.amount) })),

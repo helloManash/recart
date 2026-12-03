@@ -18,6 +18,7 @@ const session = (phone) => ({
   customer: { id: "demo-hanako", name: "Hanako", phoneNumber: phone, locale: "ja-JP" },
   cart: { items: [{ asin: "B0DEMO0001", title: "Bottle", quantity: 1, amount: 1380 }], total: { amount: 1840, currency: "JPY" } },
   points: { programName: "d POINT", available: 3000, value: { amount: 1840, currency: "JPY" } },
+  consent: { marketingContact: true, voiceCalls: true, sms: true },
 });
 
 test("cart drop sends a CART_DROP event in the agreed schema to the queue", async () => {
@@ -94,4 +95,16 @@ test("without Bedrock the event still gets a customer message from the template"
   await call(cartDrop, { sessionId: "pur_msg", session: s });
   assert.equal(sent[0].customerMessage.generatedBy, "template");
   assert.match(sent[0].customerMessage.text, /1,200円分/);
+});
+
+test("no consent for calls means nothing goes to the voice queue", async () => {
+  let calls = 0;
+  globalThis.fetch = async () => { calls += 1; return new Response("{}"); };
+  const s = session("+910000000001");
+  s.consent = { marketingContact: true, voiceCalls: false, sms: true };
+  const r = await call(cartDrop, { sessionId: "pur_noconsent", session: s });
+  assert.equal(r.body.delivery.sent, false);
+  assert.match(r.body.delivery.reason, /not allowed promotional phone calls/);
+  assert.equal(r.body.event.consent.voiceCalls, false);
+  assert.equal(calls, 0);
 });

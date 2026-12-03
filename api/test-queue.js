@@ -9,7 +9,7 @@ export default async function handler(req, res) {
       if (body?.eventType !== "CART_DROP") return json(res, 400, { error: "expected a CART_DROP event" });
       const text = JSON.stringify(body);
       if (text.length > 4000) return json(res, 413, { error: "too large" });
-      await pushList("testqueue", { receivedAt: new Date().toISOString(), event: body }, 20);
+      await pushList("testqueue", { receivedAt: new Date().toISOString(), event: body }, 20, 86400);
       return json(res, 200, { ok: true, queued: true, eventId: body.eventId });
     }
     if (req.method === "GET") {

@@ -5,9 +5,10 @@ const PHONE_KEY = "recart.phone";
 export const getPhone = () => localStorage.getItem(PHONE_KEY) || "";
 export const setPhone = (v) => localStorage.setItem(PHONE_KEY, String(v || "").replace(/[\s-]/g, ""));
 
-async function post(path, body) {
+const post = (path, body) => send("POST", path, body);
+async function send(method, path, body) {
   try {
-    const r = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), keepalive: true });
+    const r = await fetch(path, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body), keepalive: true });
     const data = await r.json().catch(() => ({}));
     if (!r.ok) console.warn("ReCart sync", path, r.status, data);
     return data;
@@ -23,6 +24,7 @@ async function snapshot(api, purchaseId) {
   return {
     sessionId: purchaseId,
     customer: { id: customer?.id, name: customer?.name, phoneNumber: getPhone(), locale: ja ? "ja-JP" : "en-US" },
+    consent: customer?.consent || null,
     cart: {
       items: (purchase.items || []).map((l) => ({ asin: l.asin, title: l.title?.en || l.title, quantity: l.quantity, amount: l.lineTotalYen })),
       total: { amount: purchase.pricing?.totalYen || 0, currency: "JPY" },
@@ -45,6 +47,12 @@ export async function syncEvent(api, event) {
   } else if (event.type === "checkout.abandoned") {
     const result = await post("/api/cart-drop", { sessionId: event.purchaseId, session: await snapshot(api, event.purchaseId) });
     if (result?.event) window.dispatchEvent(new CustomEvent("recart-cart-drop", { detail: result }));
+  } else if (event.type === "account.enrolled") {
+    // Save the consent the shopper gave (or already had) when they enrolled this account.
+    const { consent } = await api(`/api/accounts?customerId=${encodeURIComponent(event.customerId)}`);
+    await post("/api/consent", { customerId: event.customerId, phoneNumber: getPhone(), program: event.program, consent, source: "enrollment", termsAccepted: true });
+  } else if (event.type === "account.unenrolled") {
+    await send("DELETE", "/api/consent", { customerId: event.customerId, program: event.program });
   } else if ((event.type === "order.placed" || event.type === "order.recovered") && event.purchaseId) {
     await post("/api/session", { ...(await snapshot(api, event.purchaseId)), status: "placed" });
   }
