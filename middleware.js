@@ -1,12 +1,18 @@
 // Vercel Routing Middleware: every page and API needs a signed-in ReCart tester (Cognito ID token in an HttpOnly cookie).
 // Only the sign-in page, its script and styles, and the sign-in API are open.
 // Pages without a valid token go to /api/auth/refresh, which renews the token or sends them to sign in. APIs get 401.
-import { verifyIdToken, parseCookies, ID_COOKIE } from "./api/_lib/auth.js";
+import { verifyIdToken, parseCookies, safeNext, ID_COOKIE } from "./api/_lib/auth.js";
 
 const OPEN = [/^\/signin\.html$/, /^\/js\/signin\.js$/, /^\/css\//, /^\/favicon\.ico$/, /^\/api\/auth\/(login|refresh|logout)$/];
 
 export default async function middleware(request) {
   const url = new URL(request.url);
+  // Already signed in (any tab: the cookie is shared): skip the sign-in page and go where they were going.
+  if (url.pathname === "/signin.html") {
+    const user = await verifyIdToken(parseCookies(request.headers.get("cookie") || "")[ID_COOKIE]);
+    if (user) return new Response(null, { status: 302, headers: { location: safeNext(url.searchParams.get("next")), "cache-control": "no-store" } });
+    return next();
+  }
   if (OPEN.some((re) => re.test(url.pathname))) return next();
   const user = await verifyIdToken(parseCookies(request.headers.get("cookie") || "")[ID_COOKIE]);
   if (user) return next();

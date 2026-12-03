@@ -1,20 +1,22 @@
-// Full enrollment journey for a points program, as a step-by-step sheet over the points page:
-//   1 Card      confirm the eligible card and its billing postcode
-//   2 Sign in   the partner's sign-in page (demo: any ID works, nothing is sent anywhere)
-//   3 Allow     what Amazon will use, use-by-default, the promotional opt-in, the terms
-//   4 Done      the account is linked; balance counts up
+// Full enrollment journey for a points program, as a step-by-step sheet over the points page.
+// V POINT, Recruit Points and d POINT are standalone loyalty programs, not cards: you link one by
+// signing in to its own ID (V POINT number, Recruit ID, d ACCOUNT).
+//   1 Sign in   the program's sign-in page (demo: any ID works, nothing is sent anywhere)
+//   2 Allow     what Amazon will use, use-by-default, the promotional opt-in, the terms
+//   3 Done      the account is linked; balance counts up
 // It calls the same /api/accounts/enroll as before, so consent and the database update the same way.
 import { api, yen, escapeHtml } from "/js/store.js";
 
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const sleep = (ms) => new Promise((r) => setTimeout(r, calm ? 0 : ms));
-const STEPS = ["Card", "Sign in", "Allow", "Done"];
+const STEPS = ["Sign in", "Allow", "Done"];
 const OPT_INS = ["email", "sms", "voiceCalls", "alexaNotifications"];
 
 export function openWizard({ eligible: e, me, consent, onDone }) {
   const name = e.programName.en;
   const color = e.color;
-  const state = { step: 0, postcode: "", partnerId: "", applyByDefault: true, promotions: false, terms: false, result: null };
+  const idName = e.idName || `${name} ID`;
+  const state = { step: 0, partnerId: "", applyByDefault: true, promotions: false, terms: false, result: null };
   const already = OPT_INS.every((k) => consent.marketingContact && consent[k]);
 
   const root = document.createElement("div");
@@ -33,22 +35,15 @@ export function openWizard({ eligible: e, me, consent, onDone }) {
     setTimeout(() => { root.remove(); document.body.classList.remove("wiz-open"); }, calm ? 0 : 200);
   };
   root.querySelector(".wiz-x").onclick = close;
-  root.addEventListener("click", (ev) => { if (ev.target === root && state.step < 3) close(); });
-
-  const card = `<div class="wiz-card" style="--c:${color}"><span class="wc-brand">${escapeHtml(name)}</span><span class="wc-chip"></span><span class="wc-num">•••• •••• •••• ${escapeHtml(e.cardTail)}</span><span class="wc-name">${escapeHtml(me.name.toUpperCase())}</span></div>`;
+  root.addEventListener("click", (ev) => { if (ev.target === root && state.step < 2) close(); });
 
   const views = [
-    () => `${card}
-      <h3>Pay with ${escapeHtml(name)} on Amazon</h3>
-      <ul class="wiz-perks"><li>1 point = ¥1 at checkout</li><li>Use some or all of your points on any order</li><li>Keep earning ${escapeHtml(name)} as usual</li></ul>
-      <label class="wiz-field">Billing postcode for the card ending ${escapeHtml(e.cardTail)}
-        <input name="postcode" inputmode="numeric" maxlength="8" placeholder="153-0064" autocomplete="postal-code" value="${escapeHtml(state.postcode)}"></label>
-      <div class="wiz-err" hidden></div>
-      <button class="az-btn" data-next>Continue</button>`,
     () => `<div class="partner" style="--c:${color}">
-        <div class="partner-head"><span class="partner-logo">${escapeHtml(name.slice(0, 2))}</span><span>${escapeHtml(name)} ID</span><span class="lock">🔒</span></div>
-        <p class="muted">Sign in to ${escapeHtml(name)} to link it to your Amazon account. <b>Demo:</b> any ID and password work. Nothing is sent anywhere.</p>
-        <label class="wiz-field">${escapeHtml(name)} ID (email or phone)<input name="pid" autocomplete="off" value="${escapeHtml(state.partnerId || `${me.name.toLowerCase()}@example.com`)}"></label>
+        <div class="partner-head"><span class="partner-logo">${escapeHtml(name.slice(0, 2))}</span><span>${escapeHtml(idName)}</span><span class="lock">🔒</span></div>
+        <h3>Pay with ${escapeHtml(name)} on Amazon</h3>
+        <ul class="wiz-perks"><li>1 point = ¥1 at checkout</li><li>Use some or all of your points on any order</li><li>Keep earning ${escapeHtml(name)} as usual</li></ul>
+        <p class="muted">Sign in with your ${escapeHtml(idName)} to link it to your Amazon account. No card is needed. <b>Demo:</b> any ID and password work. Nothing is sent anywhere.</p>
+        <label class="wiz-field">${escapeHtml(idName)}, email or phone<input name="pid" autocomplete="off" value="${escapeHtml(state.partnerId || `${me.name.toLowerCase()}@example.com`)}"></label>
         <label class="wiz-field">Password<input name="pw" type="password" autocomplete="off" value="demo-pass"></label>
         <div class="wiz-err" hidden></div>
         <button class="partner-btn" data-next>Sign in</button>
@@ -57,12 +52,12 @@ export function openWizard({ eligible: e, me, consent, onDone }) {
         <div class="allow-pair"><span class="az-mini">a</span><span class="link-dots"><i></i><i></i><i></i></span><span class="partner-logo" style="--c:${color}">${escapeHtml(name.slice(0, 2))}</span></div>
         <h3>Allow Amazon to use your ${escapeHtml(name)}</h3>
         <p class="muted">Amazon will be able to:</p>
-        <ul class="wiz-perks"><li>See your ${escapeHtml(name)} balance</li><li>Use your points when you choose them at checkout</li><li>Show the card ending ${escapeHtml(e.cardTail)} as the linked account</li></ul>
+        <ul class="wiz-perks"><li>See your ${escapeHtml(name)} balance</li><li>Use your points when you choose them at checkout</li><li>Show your ${escapeHtml(idName)} ending ${escapeHtml(e.memberTail || "")} as the linked account</li></ul>
         <label class="check"><input type="checkbox" name="def" ${state.applyByDefault ? "checked" : ""}> Use these points by default at checkout</label>
         ${already
           ? '<label class="check"><input type="checkbox" checked disabled> You are subscribed to promotional communications.</label>'
           : `<label class="check"><input type="checkbox" name="promo" ${state.promotions ? "checked" : ""}> I agree to receive promotional communications about my points, including reminders about unfinished orders, by email, SMS, phone and Alexa.</label>`}
-        <label class="check"><input type="checkbox" name="terms" ${state.terms ? "checked" : ""}> I agree to the program terms and to sharing this card's details with ${escapeHtml(name)} to link my account.</label>
+        <label class="check"><input type="checkbox" name="terms" ${state.terms ? "checked" : ""}> I agree to the ${escapeHtml(name)} terms and to linking my ${escapeHtml(idName)} to my Amazon account.</label>
         <div class="wiz-err" hidden></div>
         <button class="az-btn" data-next>Agree and link</button>
       </div>`,
@@ -84,7 +79,7 @@ export function openWizard({ eligible: e, me, consent, onDone }) {
     root.querySelector(".wiz-bar i").style.width = `${(step / (STEPS.length - 1)) * 100}%`;
     body.innerHTML = `<div class="wiz-pane ${dir > 0 ? "fwd" : "back"}">${views[step]()}</div>`;
     body.querySelector("input:not([type=checkbox])")?.focus({ preventScroll: true });
-    if (step === 3) finish();
+    if (step === 2) finish();
   }
 
   function error(msg) {
@@ -117,16 +112,11 @@ export function openWizard({ eligible: e, me, consent, onDone }) {
     if (!btn) return;
     ev.preventDefault();
     if (state.step === 0) {
-      state.postcode = body.querySelector('[name="postcode"]').value.trim();
-      if (!/^\d{3}-?\d{4}$/.test(state.postcode)) return error("Enter the card's billing postcode (7 digits, e.g. 153-0064).");
-      await busy(btn, "Checking card…", () => sleep(600));
-      show(1);
-    } else if (state.step === 1) {
       state.partnerId = body.querySelector('[name="pid"]').value.trim();
       if (!state.partnerId || !body.querySelector('[name="pw"]').value) return error(`Enter your ${name} ID and password.`);
       await busy(btn, `Signing in to ${name}…`, () => sleep(1100));
-      show(2);
-    } else if (state.step === 2) {
+      show(1);
+    } else if (state.step === 1) {
       state.applyByDefault = body.querySelector('[name="def"]').checked;
       state.promotions = Boolean(body.querySelector('[name="promo"]')?.checked);
       state.terms = body.querySelector('[name="terms"]').checked;
@@ -137,20 +127,19 @@ export function openWizard({ eligible: e, me, consent, onDone }) {
           return api("/api/accounts/enroll", {
             customerId: me.id,
             program: e.program,
-            postcode: state.postcode,
             acceptTerms: true,
             applyByDefault: state.applyByDefault,
             optIns: Object.fromEntries(OPT_INS.map((k) => [k, state.promotions])),
           });
         });
         state.result = accounts;
-        show(3);
+        show(2);
       } catch (err) {
         error(err.message);
       }
     }
   });
-  root.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && state.step < 3) close(); if (ev.key === "Enter" && ev.target.tagName === "INPUT" && ev.target.type !== "checkbox") body.querySelector("[data-next]")?.click(); });
+  root.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && state.step < 2) close(); if (ev.key === "Enter" && ev.target.tagName === "INPUT" && ev.target.type !== "checkbox") body.querySelector("[data-next]")?.click(); });
 
   function finish() {
     onDone?.(state.result, false);

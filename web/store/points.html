@@ -13,7 +13,7 @@
     <p class="muted" style="margin-top:0">Pay with Points: use points from your rewards programs to pay for orders. Demo only: all accounts and balances are made up.</p>
     <div id="flash" class="az-flash hidden" role="status"></div>
     <section class="az-box" style="margin-bottom:12px"><h2>Enrolled accounts</h2><div id="enrolled"></div></section>
-    <section class="az-box" style="margin-bottom:12px"><h2>Eligible accounts</h2><p class="muted" style="margin-top:0">Cards in your wallet that can be linked to a points program.</p><div id="eligible"></div></section>
+    <section class="az-box" style="margin-bottom:12px"><h2>Eligible accounts</h2><p class="muted" style="margin-top:0">Points programs you can link by signing in with your program ID. No card needed.</p><div id="eligible"></div></section>
     <section class="az-box"><h2>Programs available in your region</h2><div id="programs"></div></section>
   </main>
 <script type="module">
@@ -41,13 +41,12 @@ function say(html, warn = false) {
 function enrollForm(e) {
   const c = view.consent;
   return `<form class="enroll-panel" data-form="${e.program}" novalidate>
-    <b>Enroll ${escapeHtml(e.programName.en)} with card ending ${escapeHtml(e.cardTail)}</b>
-    <label>Billing postcode for this card <input type="text" name="postcode" inputmode="numeric" maxlength="8" placeholder="153-0064" autocomplete="off"></label>
+    <b>Link ${escapeHtml(e.programName.en)} (${escapeHtml(e.idName)} ending ${escapeHtml(e.memberTail)})</b>
     <label class="check"><input type="checkbox" name="applyByDefault"> Use these points by default at checkout</label>
     ${OPT_INS.every((k) => c.marketingContact && c[k])
       ? '<label class="check"><input type="checkbox" checked disabled> You are subscribed to promotional communications.</label>'
       : '<label class="check"><input type="checkbox" name="promotions"> I agree to receive promotional communications about my points, including reminders about unfinished orders, by email, SMS, phone and Alexa.</label>'}
-    <label class="check"><input type="checkbox" name="acceptTerms"> I agree to the program terms and to sharing this card's details with ${escapeHtml(e.programName.en)} to link my account.</label>
+    <label class="check"><input type="checkbox" name="acceptTerms"> I agree to the ${escapeHtml(e.programName.en)} terms and to linking my ${escapeHtml(e.idName)} to my Amazon account.</label>
     <div class="row-btns"><button type="button" class="az-btn white" data-cancel>Cancel</button><button type="submit" class="az-btn">Enroll</button></div>
   </form>`;
 }
@@ -61,7 +60,7 @@ function optIns(form) {
 function render() {
   document.getElementById("enrolled").innerHTML = view.enrolled.length
     ? view.enrolled.map((a, i) => `<div class="acct ${first ? "enter" : ""} ${justEnrolled === a.program ? "celebrate" : ""}" style="--i:${i}" data-acct="${a.program}">${chip(a)}
-        <div><b>${escapeHtml(a.programName.en)}</b>${a.cardTail ? ` · card ending ${escapeHtml(a.cardTail)}` : ""}${justEnrolled === a.program ? ' <span class="badge-new">✓ Enrolled</span>' : ""}<br><span class="muted"><span class="bal" data-bal="${a.balance}">${justEnrolled === a.program && !calm ? 0 : a.balance.toLocaleString("en-US")}</span> points available (${yen(a.balance)})</span></div>
+        <div><b>${escapeHtml(a.programName.en)}</b>${a.memberTail ? ` · ${escapeHtml(a.idName)} ending ${escapeHtml(a.memberTail)}` : ""}${justEnrolled === a.program ? ' <span class="badge-new">✓ Enrolled</span>' : ""}<br><span class="muted"><span class="bal" data-bal="${a.balance}">${justEnrolled === a.program && !calm ? 0 : a.balance.toLocaleString("en-US")}</span> points available (${yen(a.balance)})</span></div>
         <div class="actions">
           <label class="tog switch"><input type="checkbox" data-default="${a.program}" ${a.applyByDefault ? "checked" : ""}><span class="track"><span class="knob"></span></span> Use by default</label>
           <button class="az-btn white" data-unenroll="${a.program}">Un-enroll</button>
@@ -69,11 +68,11 @@ function render() {
     : '<p class="muted">No enrolled accounts.</p>';
   document.getElementById("eligible").innerHTML = view.eligible.length
     ? view.eligible.map((e, i) => `<div class="acct ${first ? "enter" : ""}" style="--i:${i + view.enrolled.length}" data-acct="${e.program}">${chip(e)}
-        <div><b>${escapeHtml(e.programName.en)}</b> · card ending ${escapeHtml(e.cardTail)}<br><span class="muted">Eligible to enroll</span></div>
+        <div><b>${escapeHtml(e.programName.en)}</b> · ${escapeHtml(e.idName)} ending ${escapeHtml(e.memberTail)}<br><span class="muted">Eligible to enroll</span></div>
         <div class="actions">${open === e.program ? "" : `<button class="az-btn" data-enroll="${e.program}">Enroll</button>`}</div>
         ${open === e.program ? enrollForm(e) : ""}</div>`).join("")
     : '<p class="muted">No eligible accounts right now.</p>';
-  const STATUS = { enrolled: "Enrolled", eligible: "Eligible", not_eligible: "No eligible card" };
+  const STATUS = { enrolled: "Enrolled", eligible: "Eligible", not_eligible: "Not linked" };
   document.getElementById("programs").innerHTML = view.programs.map((p, i) => `<div class="acct ${first ? "enter" : ""}" style="--i:${i + 4}">${chip(p)}<div><b>${escapeHtml(p.programName.en)}</b></div><span class="prog-status ${p.status} ${justEnrolled === p.program ? "pop" : ""}">${STATUS[p.status]}</span></div>`).join("");
   first = false;
   if (justEnrolled) celebrate(justEnrolled);
@@ -165,13 +164,12 @@ document.querySelector("main").addEventListener("submit", async (e) => {
   const btn = form.querySelector('button[type="submit"]');
   btn.disabled = true;
   btn.classList.add("loading");
-  btn.innerHTML = '<span class="spinner"></span> Linking your card…';
+  btn.innerHTML = '<span class="spinner"></span> Linking your account…';
   try {
-    await sleep(calm ? 0 : 900); // linking the card with the program (simulated)
+    await sleep(calm ? 0 : 900); // linking the account with the program (simulated)
     const { accounts } = await api("/api/accounts/enroll", {
       customerId: me.id,
       program: form.dataset.form,
-      postcode: form.elements.postcode.value,
       acceptTerms: form.elements.acceptTerms.checked,
       applyByDefault: form.elements.applyByDefault.checked,
       optIns: optIns(form),

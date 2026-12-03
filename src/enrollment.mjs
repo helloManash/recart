@@ -14,13 +14,13 @@ function fail(status, message) {
   return Object.assign(new Error(message), { status });
 }
 
-const programInfo = (id) => ({ program: id, programName: PROGRAMS[id].name, color: PROGRAMS[id].color });
+const programInfo = (id) => ({ program: id, programName: PROGRAMS[id].name, idName: PROGRAMS[id].idName, color: PROGRAMS[id].color });
 
 // What the page shows: enrolled accounts, eligible (not yet enrolled) accounts, and every program in the region.
 export function accountsView(customer) {
-  const enrolled = customer.points.map((p) => ({ ...programInfo(p.program), balance: p.balance, cardTail: p.cardTail || null, applyByDefault: Boolean(p.applyByDefault) }));
+  const enrolled = customer.points.map((p) => ({ ...programInfo(p.program), balance: p.balance, memberTail: p.memberTail || null, applyByDefault: Boolean(p.applyByDefault) }));
   const enrolledIds = new Set(enrolled.map((p) => p.program));
-  const eligible = (customer.eligible || []).filter((e) => !enrolledIds.has(e.program)).map((e) => ({ ...programInfo(e.program), cardTail: e.cardTail }));
+  const eligible = (customer.eligible || []).filter((e) => !enrolledIds.has(e.program)).map((e) => ({ ...programInfo(e.program), memberTail: e.memberTail }));
   const eligibleIds = new Set(eligible.map((e) => e.program));
   const programs = Object.keys(PROGRAMS).map((id) => ({ ...programInfo(id), status: enrolledIds.has(id) ? "enrolled" : eligibleIds.has(id) ? "eligible" : "not_eligible" }));
   return { enrolled, eligible, programs, consent: customer.consent, hasAlexaDevice: customer.hasAlexaDevice };
@@ -35,14 +35,13 @@ function withOptIns(consent, optIns = {}) {
   return next;
 }
 
-export function enrollAccount(customer, { program, postcode, acceptTerms, applyByDefault, optIns } = {}) {
+export function enrollAccount(customer, { program, acceptTerms, applyByDefault, optIns } = {}) {
   const eligible = (customer.eligible || []).find((e) => e.program === program);
   if (!eligible) throw fail(400, "This account isn't eligible to enroll");
   if (customer.points.some((p) => p.program === program)) throw fail(409, "This account is already enrolled");
-  if (!/^\d{3}-?\d{4}$/.test(String(postcode ?? "").trim())) throw fail(400, "Enter the card's billing postcode (7 digits, e.g. 153-0064)");
   if (!acceptTerms) throw fail(400, "Accept the terms to enroll");
   const others = applyByDefault ? customer.points.map((p) => ({ ...p, applyByDefault: false })) : customer.points;
-  const account = { program, balance: eligible.balance, applyByDefault: Boolean(applyByDefault), cardTail: eligible.cardTail };
+  const account = { program, balance: eligible.balance, applyByDefault: Boolean(applyByDefault), memberTail: eligible.memberTail };
   return { points: [...others, account], consent: withOptIns(customer.consent, optIns) };
 }
 
@@ -51,7 +50,7 @@ export function unenrollAccount(customer, program) {
   const account = customer.points.find((p) => p.program === program);
   if (!account) throw fail(404, "This account isn't enrolled");
   const eligible = (customer.eligible || []).filter((e) => e.program !== program);
-  return { points: customer.points.filter((p) => p.program !== program), eligible: [...eligible, { program, balance: account.balance, cardTail: account.cardTail }] };
+  return { points: customer.points.filter((p) => p.program !== program), eligible: [...eligible, { program, balance: account.balance, memberTail: account.memberTail }] };
 }
 
 // At most one account applies by default at checkout.

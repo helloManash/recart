@@ -3,7 +3,9 @@
 import { cognito, verifyIdToken, cookie, parseCookies, safeNext, ID_COOKIE, REFRESH_COOKIE } from "../_lib/auth.js";
 
 export default async function handler(req, res) {
-  const next = safeNext(new URL(req.url, "https://x").searchParams.get("next"));
+  const q = new URL(req.url, "https://x").searchParams;
+  const next = safeNext(q.get("next"));
+  const check = q.get("check") === "1";
   const rt = parseCookies(req.headers.cookie)[REFRESH_COOKIE];
   let user = null, tokens = null;
   if (rt) {
@@ -12,6 +14,12 @@ export default async function handler(req, res) {
     user = tokens ? await verifyIdToken(tokens.IdToken) : null;
   }
   res.setHeader("cache-control", "no-store");
+  if (check) {
+    if (user) res.setHeader("set-cookie", cookie(ID_COOKIE, tokens.IdToken, { maxAge: tokens.ExpiresIn || 3600 }));
+    res.statusCode = user ? 200 : 401;
+    res.setHeader("content-type", "application/json");
+    return res.end(JSON.stringify({ ok: Boolean(user), next }));
+  }
   if (user) {
     res.setHeader("set-cookie", cookie(ID_COOKIE, tokens.IdToken, { maxAge: tokens.ExpiresIn || 3600 }));
     res.statusCode = 302;

@@ -272,7 +272,7 @@ function render() {
     if (!pt) return `<div class="pay-row static"><span><b>Use ${escapeHtml(plural)}</b><br><span class="muted">Not linked to this account. <a href="#">Link your account</a></span></span></div>`;
     const chosen = applied === id && !blocked;
     return `<div class="pay-row pp ${blocked ? "blocked" : ""} ${chosen ? "chosen" : ""}" data-pay-program="${id}"><input type="checkbox" data-pick="${id}" ${chosen ? "checked" : ""} ${blocked ? "disabled" : ""}>
-      <span style="flex:1"><label for="" data-pick-label="${id}"><b>Use ${escapeHtml(plural)}</b> <span class="muted">****XXXX</span></label><br>${yen(pt.balance)} (${pt.balance.toLocaleString("en-US")} Points) available
+      <span style="flex:1"><label for="" data-pick-label="${id}"><b>Use ${escapeHtml(plural)}</b> <span class="muted">${escapeHtml(programs[id].idName || "")} ****${escapeHtml(pt.memberTail || "")}</span></label><br>${yen(pt.balance)} (${pt.balance.toLocaleString("en-US")} Points) available
       ${blocked ? `<br><span class="warn-text">Can't be combined with the payment method selected</span>` : ""}
       ${chosen ? `<div class="pts-amount">Points to use: <input data-pts-input="${id}" type="text" inputmode="numeric" value="${usePts(pt)}"> pts ( ${yen(usePts(pt))} equiv. )
         <a href="#" data-pts-max="${id}">Use maximum (${maxPts(pt).toLocaleString("en-US")})</a></div>` : ""}</span></div>`;

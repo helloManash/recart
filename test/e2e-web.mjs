@@ -126,18 +126,15 @@ async function main() {
 
   const store = await newTab(`${BASE}/`);
   await evaluate(store, `localStorage.clear(); localStorage.setItem('recart.customerId','demo-taro'); true`);
-  // Points accounts page: enroll an eligible card; the new account should celebrate.
+  // Points accounts page: link an eligible points program by signing in to it; the new account should celebrate.
   await send("browsingContext.navigate", { context: store, url: `${BASE}/store/points.html`, wait: "complete" });
-  await waitFor(store, `document.querySelector('[data-enroll]')`, "points page with an eligible card");
+  await waitFor(store, `document.querySelector('[data-enroll]')`, "points page with a program to link");
   await evaluate(store, `document.querySelector('[data-enroll]').click()`);
-  await waitFor(store, `document.querySelector('.wiz [name="postcode"]')`, "enrollment step 1: card");
+  await waitFor(store, `document.querySelector('.wiz .partner')`, "enrollment step 1: sign in to the program");
   await new Promise((r) => setTimeout(r, 700));
-  await shot(store, "00a-enroll-card");
-  await evaluate(store, `document.querySelector('.wiz [name="postcode"]').value = '153-0064'; document.querySelector('.wiz [data-next]').click()`);
-  await waitFor(store, `document.querySelector('.wiz .partner')`, "enrollment step 2: partner sign-in");
   await shot(store, "00b-enroll-signin");
   await evaluate(store, `document.querySelector('.wiz [data-next]').click()`);
-  await waitFor(store, `document.querySelector('.wiz [name="terms"]')`, "enrollment step 3: allow", 6000);
+  await waitFor(store, `document.querySelector('.wiz [name="terms"]')`, "enrollment step 2: allow", 6000);
   await shot(store, "00c-enroll-allow");
   await evaluate(store, `{ const w = document.querySelector('.wiz'); w.querySelector('[name="terms"]').checked = true; const p = w.querySelector('[name="promo"]'); if (p) p.checked = true; w.querySelector('[data-next]').click(); }`);
   await waitFor(store, `document.querySelector('.wiz .done')`, "enrollment step 4: done", 6000);

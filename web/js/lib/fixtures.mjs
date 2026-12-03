@@ -4,9 +4,9 @@
 // (category Points, loyaltyProgram, usable balance), simplified for the demo.
 
 export const PROGRAMS = Object.freeze({
-  VPoints: { id: "VPoints", name: { en: "V POINT", ja: "Vポイント" }, yenPerPoint: 1, color: "#0b3d91" },
-  RecruitPoints: { id: "RecruitPoints", name: { en: "Recruit Points", ja: "リクルートポイント" }, yenPerPoint: 1, color: "#e60012" },
-  DocomoPoints: { id: "DocomoPoints", name: { en: "d POINT", ja: "dポイント" }, yenPerPoint: 1, color: "#cc0033" },
+  VPoints: { id: "VPoints", name: { en: "V POINT", ja: "Vポイント" }, idName: "V POINT number", yenPerPoint: 1, color: "#0b3d91" },
+  RecruitPoints: { id: "RecruitPoints", name: { en: "Recruit Points", ja: "リクルートポイント" }, idName: "Recruit ID", yenPerPoint: 1, color: "#e60012" },
+  DocomoPoints: { id: "DocomoPoints", name: { en: "d POINT", ja: "dポイント" }, idName: "d ACCOUNT", yenPerPoint: 1, color: "#cc0033" },
 });
 
 export const CATALOG = Object.freeze([
@@ -38,9 +38,9 @@ export const CUSTOMERS = Object.freeze([
     preferredChannel: "voice",
     consent: { marketingContact: true, voiceCalls: true, alexaNotifications: true, sms: true },
     points: [
-      { program: "VPoints", balance: 1200, applyByDefault: false, cardTail: "1004" },
-      { program: "RecruitPoints", balance: 800, applyByDefault: false, expiresInDays: 10, cardTail: "3317" },
-      { program: "DocomoPoints", balance: 500, applyByDefault: false, cardTail: "4821" },
+      { program: "VPoints", balance: 1200, applyByDefault: false, memberTail: "1004" },
+      { program: "RecruitPoints", balance: 800, applyByDefault: false, expiresInDays: 10, memberTail: "3317" },
+      { program: "DocomoPoints", balance: 500, applyByDefault: false, memberTail: "4821" },
     ],
   },
   {
@@ -52,10 +52,10 @@ export const CUSTOMERS = Object.freeze([
     preferredChannel: "alexa",
     consent: { marketingContact: true, voiceCalls: true, alexaNotifications: true, sms: true },
     points: [
-      { program: "RecruitPoints", balance: 3500, applyByDefault: false, cardTail: "2290" },
-      { program: "DocomoPoints", balance: 640, applyByDefault: false, cardTail: "5512" },
+      { program: "RecruitPoints", balance: 3500, applyByDefault: false, memberTail: "2290" },
+      { program: "DocomoPoints", balance: 640, applyByDefault: false, memberTail: "5512" },
     ],
-    eligible: [{ program: "VPoints", balance: 800, cardTail: "7710" }],
+    eligible: [{ program: "VPoints", balance: 800, memberTail: "7710" }],
   },
   {
     id: "demo-priya",
@@ -65,8 +65,8 @@ export const CUSTOMERS = Object.freeze([
     hasAlexaDevice: false,
     preferredChannel: "voice",
     consent: { marketingContact: true, voiceCalls: true, alexaNotifications: false, sms: true },
-    points: [{ program: "DocomoPoints", balance: 5200, applyByDefault: false, cardTail: "6031" }],
-    eligible: [{ program: "RecruitPoints", balance: 1500, cardTail: "3058" }],
+    points: [{ program: "DocomoPoints", balance: 5200, applyByDefault: false, memberTail: "6031" }],
+    eligible: [{ program: "RecruitPoints", balance: 1500, memberTail: "3058" }],
   },
   {
     id: "demo-kenji",
@@ -76,8 +76,8 @@ export const CUSTOMERS = Object.freeze([
     hasAlexaDevice: false,
     preferredChannel: "sms",
     consent: { marketingContact: false, voiceCalls: false, alexaNotifications: false, sms: false },
-    points: [{ program: "VPoints", balance: 9000, applyByDefault: false, cardTail: "8846" }],
-    eligible: [{ program: "DocomoPoints", balance: 4100, cardTail: "9264" }],
+    points: [{ program: "VPoints", balance: 9000, applyByDefault: false, memberTail: "8846" }],
+    eligible: [{ program: "DocomoPoints", balance: 4100, memberTail: "9264" }],
   },
 ]);
 

@@ -10,7 +10,7 @@ import { createLocalApi, WEB_CONFIG } from "../web/js/local-api.mjs";
 
 const NOON_TOKYO = Date.parse("2026-12-03T03:00:00Z");
 const config = { ...WEB_CONFIG, ignoreQuietHours: false };
-const ok = { postcode: "153-0064", acceptTerms: true };
+const ok = { acceptTerms: true };
 
 function memoryStorage() {
   const m = new Map();
@@ -21,14 +21,13 @@ const after = (customer, change) => ({ ...customer, ...change });
 test("accounts view lists enrolled, eligible and every program", () => {
   const v = accountsView(findCustomer("demo-priya"));
   assert.deepEqual(v.enrolled.map((a) => a.program), ["DocomoPoints"]);
-  assert.deepEqual(v.eligible.map((a) => [a.program, a.cardTail]), [["RecruitPoints", "3058"]]);
+  assert.deepEqual(v.eligible.map((a) => [a.program, a.memberTail]), [["RecruitPoints", "3058"]]);
   assert.deepEqual(Object.fromEntries(v.programs.map((p) => [p.program, p.status])), { VPoints: "not_eligible", RecruitPoints: "eligible", DocomoPoints: "enrolled" });
 });
 
 test("enroll validates the form and only enrolls eligible accounts", () => {
   const priya = findCustomer("demo-priya");
   assert.throws(() => enrollAccount(priya, { ...ok, program: "VPoints" }), /isn't eligible/);
-  assert.throws(() => enrollAccount(priya, { ...ok, program: "RecruitPoints", postcode: "12" }), /billing postcode/);
   assert.throws(() => enrollAccount(priya, { ...ok, program: "RecruitPoints", acceptTerms: false }), /Accept the terms/);
   const c = after(priya, enrollAccount(priya, { ...ok, program: "RecruitPoints", applyByDefault: true }));
   assert.deepEqual(c.points.map((p) => [p.program, p.applyByDefault]), [["DocomoPoints", false], ["RecruitPoints", true]]);
@@ -76,7 +75,7 @@ test("static flow: enroll with an email opt-in, checkout applies the default, dr
 
   const { preview: pre } = await tab.call("/api/accounts/enroll/preview", { customerId: "demo-kenji", program: "DocomoPoints", optIns: { email: true } });
   assert.equal(pre.willContact, true);
-  await assert.rejects(tab.call("/api/accounts/enroll", { customerId: "demo-kenji", program: "DocomoPoints", postcode: "1" }), /billing postcode/);
+  await assert.rejects(tab.call("/api/accounts/enroll", { customerId: "demo-kenji", program: "DocomoPoints", acceptTerms: false }), /terms/i);
   const { accounts, preview } = await tab.call("/api/accounts/enroll", { customerId: "demo-kenji", program: "DocomoPoints", ...ok, applyByDefault: true, optIns: { email: true } });
   assert.equal(preview.summary, "We'd remind you by email, with the link in the same message.");
   assert.ok(accounts.enrolled.some((a) => a.program === "DocomoPoints" && a.applyByDefault));

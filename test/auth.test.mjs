@@ -58,7 +58,7 @@ test("middleware: pages redirect, APIs get 401, sign-in stays open, testers pass
   assert.equal(r.status, 401);
   r = await middleware(req("/api/cart-drop"));
   assert.equal(r.status, 401);
-  for (const open of ["/signin.html", "/js/signin.js", "/css/store.css", "/api/auth/login", "/api/auth/refresh"]) {
+  for (const open of ["/js/signin.js", "/css/store.css", "/api/auth/login", "/api/auth/refresh"]) {
     assert.equal((await middleware(req(open))).headers.get("x-middleware-next"), "1", open);
   }
   assert.equal((await middleware(req("/api/auth/me"))).status, 401);
@@ -79,4 +79,13 @@ test("sign in with an email or a mobile number", async () => {
   assert.equal(normaliseLogin("8638988338"), "+918638988338");
   assert.equal(normaliseLogin("090-0000-0003"), "+819000000003");
   for (const bad of ["", "hanako", "12345", "+0123456789", "a@b", "1234567890123456789"]) assert.equal(normaliseLogin(bad), "", bad);
+});
+
+test("sign-in page: shown when signed out, skipped when already signed in", async () => {
+  const req = (path, cookie) => ({ url: `https://recart.test${path}`, headers: new Map(cookie ? [["cookie", cookie]] : []) });
+  assert.equal((await middleware(req("/signin.html?next=%2Fstore%2F"))).headers.get("x-middleware-next"), "1");
+  const r = await middleware(req("/signin.html?next=%2Fstore%2Fcart.html", authCookie()));
+  assert.equal(r.status, 302);
+  assert.equal(r.headers.get("location"), "/store/cart.html");
+  assert.equal((await middleware(req("/signin.html?next=//evil.example", authCookie()))).headers.get("location"), "/store/");
 });

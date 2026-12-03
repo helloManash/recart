@@ -142,7 +142,7 @@ export function createLocalApi({ storage, locks = null, now = () => Date.now(), 
     const customer = customerOrFail(customerId);
     const eligible = (customer.eligible || []).find((e) => e.program === program);
     if (!eligible) throw fail(400, "This account isn't eligible to enroll");
-    const after = { ...customer, ...enrollAccount(customer, { program, postcode: "000-0000", acceptTerms: true, optIns }) };
+    const after = { ...customer, ...enrollAccount(customer, { program, acceptTerms: true, optIns }) };
     return { preview: previewEnrollment(after, { config, now: now() }) };
   });
   route("POST", "/api/accounts/enroll", (body) => {

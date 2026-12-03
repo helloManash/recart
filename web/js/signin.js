@@ -4,6 +4,12 @@ const $ = (id) => document.getElementById(id);
 const next = new URLSearchParams(location.search).get("next") || "/store/";
 const CUSTOMERS = { "hanako@example.com": "demo-hanako", "taro@example.com": "demo-taro", "priya@example.com": "demo-priya" };
 
+// Still signed in from another tab or earlier today? Renew quietly and go on, without asking again.
+fetch(`/api/auth/refresh?check=1&next=${encodeURIComponent(next)}`, { credentials: "same-origin" })
+  .then((r) => (r.ok ? r.json() : null))
+  .then((d) => { if (d?.ok) location.replace(d.next); })
+  .catch(() => {});
+
 function showError(msg) {
   const box = $("err");
   $("err-text").textContent = msg;
