@@ -39,7 +39,7 @@ async function sendToQueue(event) {
   for (let attempt = 1; attempt <= 3; attempt += 1) {
     try {
       const r = await fetch(QUEUE_URL, { method: "POST", headers: { "content-type": "application/json", ...queueHeaders() }, body, signal: AbortSignal.timeout(8000) });
-      const text = (await r.text()).slice(0, 300);
+      const text = (await r.text()).slice(0, 4000);
       console.log(`cart-drop ${event.eventId} attempt ${attempt}: HTTP ${r.status}`);
       last = { sent: r.status === 202 || r.status === 200, status: r.status, response: text, attempts: attempt };
       if (r.status < 500) return last;
