@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ReCart Store Shopping Cart (demo)</title>
+  <link rel="stylesheet" href="/css/store.css">
+</head>
+<body class="store">
+  <main class="az-page">
+    <div id="added" class="az-flash hidden">✓ Added to cart</div>
+    <div class="cart-wrap">
+      <div class="az-box">
+        <h1 style="font-weight:400;margin:0 0 4px">Shopping Cart</h1>
+        <div class="muted" style="text-align:right">Price</div>
+        <div id="lines"></div>
+        <div style="text-align:right;font-size:18px;margin-top:10px" id="sub1"></div>
+      </div>
+      <div class="az-box">
+        <div id="free" class="muted"></div>
+        <div style="font-size:18px;margin:8px 0" id="sub2"></div>
+        <div id="pts" class="pts" style="margin-bottom:10px"></div>
+        <button class="az-btn" id="checkout">Proceed to checkout</button>
+      </div>
+    </div>
+  </main>
+<script type="module">
+import { api, yen, mountHeader, getCart, saveCart, productArt, deliveryText, lang, title, escapeHtml } from "/js/store.js";
+
+const { me } = await mountHeader();
+const l = lang(me);
+const { products } = await api("/api/catalog");
+if (new URLSearchParams(location.search).get("added")) document.getElementById("added").classList.remove("hidden");
+
+function render() {
+  const lines = getCart().map((c) => ({ ...c, p: products.find((x) => x.asin === c.asin) })).filter((c) => c.p);
+  const count = lines.reduce((n, c) => n + c.quantity, 0);
+  const sub = lines.reduce((n, c) => n + c.quantity * c.p.priceYen, 0);
+  document.getElementById("lines").innerHTML = lines.length ? lines.map((c) => `
+    <div class="cart-line">
+      <a href="/store/product.html?asin=${c.asin}">${productArt(c.p.image, 140)}</a>
+      <div>
+        <a href="/store/product.html?asin=${c.asin}" style="color:#0f1111;font-size:16px">${title(c.p, l)}</a>
+        <div class="instock" style="font-size:12px">In stock</div>
+        <div class="muted">${deliveryText(c.p)}</div>
+        <div style="margin-top:8px"><span class="qty"><button data-d="-1" data-a="${c.asin}">${c.quantity === 1 ? "🗑" : "−"}</button><span>${c.quantity}</span><button data-d="1" data-a="${c.asin}">+</button></span>
+        <a href="#" data-del="${c.asin}" style="margin-left:12px;font-size:12px">Delete</a></div>
+      </div>
+      <div style="font-weight:700;font-size:18px">${yen(c.quantity * c.p.priceYen)}</div>
+    </div>`).join("") : '<p>Your ReCart Store Cart is empty. <a href="/store/">Continue shopping</a></p>';
+  const label = `Subtotal (${count} item${count === 1 ? "" : "s"}): <b>${yen(sub)}</b>`;
+  document.getElementById("sub1").innerHTML = lines.length ? label : "";
+  document.getElementById("sub2").innerHTML = label;
+  document.getElementById("free").innerHTML = sub >= 2000 ? '<span style="color:#067d62">✓ Your order qualifies for FREE delivery.</span>' : `Add ${yen(2000 - sub)} of eligible items for FREE delivery.`;
+  const best = me.points.reduce((b, p) => (p.balance > (b?.balance || 0) ? p : b), null);
+  document.getElementById("pts").textContent = best && sub ? `Your ${best.programName[l] || best.programName.en} can pay up to ${yen(Math.min(best.balance, sub))} at checkout.` : "";
+  document.getElementById("checkout").disabled = !lines.length;
+}
+document.getElementById("lines").addEventListener("click", (e) => {
+  const t = e.target.closest("[data-a],[data-del]");
+  if (!t) return;
+  e.preventDefault();
+  const cart = getCart();
+  const line = cart.find((c) => c.asin === (t.dataset.a || t.dataset.del));
+  if (t.dataset.del) line.quantity = 0;
+  else line.quantity = Math.max(0, Math.min(10, line.quantity + Number(t.dataset.d)));
+  saveCart(cart);
+  render();
+});
+document.getElementById("checkout").addEventListener("click", async () => {
+  const items = getCart().map(({ asin, quantity }) => ({ asin, quantity }));
+  const { purchaseId } = await api("/api/cart/checkout", { customerId: me.id, items });
+  location.href = `/store/spc.html?purchase=${encodeURIComponent(purchaseId)}`;
+});
+render();
+</script>
+</body>
+</html>

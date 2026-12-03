@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ReCart Store: Online Shopping (demo)</title>
+  <link rel="stylesheet" href="/css/store.css">
+</head>
+<body class="store">
+  <main class="az-page">
+    <div id="notice" class="az-flash warn hidden"></div>
+    <div class="az-hero" id="hero">
+      <h2>Pay with your points</h2>
+      <p>Use V POINT, Recruit Points or d POINT on millions of items. 1 point = ¥1.</p>
+    </div>
+    <h2 id="heading" class="hidden" style="font-size:20px;margin:4px 0 12px"></h2>
+    <div class="az-grid" id="catalog"></div>
+  </main>
+<script type="module">
+import { api, yen, mountHeader, addToCart, productArt, stars, priceHtml, deliveryText, lang, title, demoPanel, escapeHtml } from "/js/store.js";
+
+const { me } = await mountHeader();
+const l = lang(me);
+const { products } = await api("/api/catalog");
+const q = new URLSearchParams(location.search);
+const term = (q.get("q") || "").toLowerCase();
+const cat = q.get("c") || "";
+const list = products.filter((p) => (!cat || p.category === cat) && (!term || (p.title.en + p.title.ja + p.brand + p.category).toLowerCase().includes(term)));
+if (term || cat) {
+  document.getElementById("hero").classList.add("hidden");
+  const h = document.getElementById("heading");
+  h.textContent = `${list.length} results for "${term || cat}"`;
+  h.classList.remove("hidden");
+}
+const best = me.points.reduce((b, p) => (p.balance > (b?.balance || 0) ? p : b), null);
+
+document.getElementById("catalog").innerHTML = list.map((p) => `
+  <div class="az-card">
+    <a class="art" href="/store/product.html?asin=${p.asin}">${productArt(p.image)}</a>
+    <a class="t" href="/store/product.html?asin=${p.asin}">${title(p, l)}</a>
+    <div>${stars(p.rating, p.reviews)}</div>
+    <div>${priceHtml(p)}</div>
+    ${best ? `<div class="pts">Your ${escapeHtml(best.programName[l] || best.programName.en)} can pay ${yen(Math.min(best.balance, p.priceYen))}</div>` : ""}
+    <div class="muted">${deliveryText(p)}</div>
+    <button class="az-btn" data-asin="${p.asin}">Add to cart</button>
+  </div>`).join("") || '<div class="az-box">No results.</div>';
+
+document.getElementById("catalog").addEventListener("click", (e) => {
+  const asin = e.target.dataset.asin;
+  if (!asin) return;
+  addToCart(asin);
+  e.target.textContent = "Added ✓";
+  setTimeout(() => (e.target.textContent = "Add to cart"), 1200);
+});
+
+if (q.get("left")) {
+  const n = document.getElementById("notice");
+  n.textContent = "You left checkout. Your cart is saved.";
+  n.classList.remove("hidden");
+}
+demoPanel(`<b>Demo</b><button id="reset">Reset demo data</button><a href="/dashboard.html">Open ReCart dashboard</a>`);
+document.getElementById("reset").addEventListener("click", async () => {
+  await api("/api/demo/reset", {});
+  localStorage.removeItem("recart.cart");
+  localStorage.removeItem("recart.orders");
+  location.href = "/store/";
+});
+</script>
+</body>
+</html>

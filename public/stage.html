@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ReCart · stage view</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <div class="stagebar">
+    <b>ReCart</b>
+    <span>Customer: <select id="customer"></select></span>
+    <button id="reset">Reset demo</button>
+    <button id="store-home">Store home</button>
+    <span class="muted" style="color:#bbb">The customer gets the real text message on their own phone.</span>
+  </div>
+  <div class="stage" style="grid-template-columns:1.4fr 1fr">
+    <iframe id="store" src="/store/" title="Demo store"></iframe>
+    <div class="col single">
+      <iframe id="dash" src="/dashboard.html" title="Dashboard"></iframe>
+    </div>
+  </div>
+<script type="module">
+import { api, fillCustomerSelect } from "/js/common.js";
+await fillCustomerSelect(document.getElementById("customer"));
+document.getElementById("reset").onclick = async () => {
+  await api("/api/demo/reset", {});
+  for (const id of ["store", "dash"]) document.getElementById(id).contentWindow.location.reload();
+};
+document.getElementById("store-home").onclick = () => (document.getElementById("store").src = "/store/");
+// The phone posts tapped links here so they open in the store pane.
+window.addEventListener("message", (event) => {
+  if (event.origin !== location.origin) return;
+  if (event.data?.type === "recart-open-link" && typeof event.data.url === "string" && event.data.url.startsWith("/r/")) {
+    document.getElementById("store").src = event.data.url;
+  }
+});
+</script>
+</body>
+</html>

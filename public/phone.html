@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Customer phone · ReCart</title>
+  <link rel="stylesheet" href="/css/app.css">
+  <style>
+    body { background: #1b1b1f; display: grid; place-items: center; min-height: 100vh; }
+    .phone { width: 340px; height: 680px; background: #000; border-radius: 42px; padding: 14px; box-shadow: 0 10px 40px #0008; position: relative; }
+    .screen { background: linear-gradient(160deg, #2b2d42, #14151f); color: #fff; border-radius: 30px; height: 100%; overflow: hidden; display: flex; flex-direction: column; }
+    .statusbar { display: flex; justify-content: space-between; font-size: 12px; padding: 10px 20px 4px; opacity: 0.85; }
+    .tabs { display: flex; gap: 6px; padding: 0 12px 8px; }
+    .tabs button { flex: 1; background: #ffffff14; color: #fff; border: none; border-radius: 10px; padding: 6px; font-size: 12px; }
+    .tabs button.active { background: #ffffff33; }
+    .view { flex: 1; overflow: auto; padding: 8px 14px 14px; }
+    .idle { text-align: center; margin-top: 120px; opacity: 0.7; }
+    .clock { font-size: 54px; font-weight: 200; }
+    .ring { text-align: center; margin-top: 70px; }
+    .avatar { width: 92px; height: 92px; border-radius: 50%; background: #ff9900; display: grid; place-items: center; margin: 0 auto 12px; font-size: 40px; color: #131921; font-weight: 700; }
+    .ring.pulse .avatar { animation: pulse 1s infinite; }
+    @keyframes pulse { 0% { box-shadow: 0 0 0 0 #ff990088; } 100% { box-shadow: 0 0 0 26px #ff990000; } }
+    .callbtns { display: flex; justify-content: space-around; margin-top: 160px; }
+    .round { width: 64px; height: 64px; border-radius: 50%; border: none; font-size: 26px; color: #fff; }
+    .green { background: #1fb141; } .red { background: #e5352f; }
+    .bubble { max-width: 86%; padding: 8px 11px; border-radius: 14px; margin: 6px 0; font-size: 14px; line-height: 1.35; }
+    .bubble.agent { background: #ffffff1f; }
+    .bubble.customer { background: #2f80ed; margin-left: auto; }
+    .bubble .en { display: block; font-size: 11px; opacity: 0.7; margin-top: 4px; }
+    .bubble .src { display: block; font-size: 10px; opacity: 0.5; margin-top: 3px; }
+    .replies { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .replies button { background: #ffffff22; color: #fff; border: 1px solid #ffffff33; border-radius: 14px; padding: 5px 10px; font-size: 12px; }
+    .say { display: flex; gap: 6px; margin-top: 8px; }
+    .say input { flex: 1; border-radius: 14px; border: none; padding: 7px 10px; }
+    .say button { border-radius: 14px; border: none; padding: 6px 10px; }
+    .msg { background: #fff; color: #111; border-radius: 14px; padding: 10px 12px; margin: 8px 0; font-size: 14px; }
+    .msg .from { font-size: 11px; color: #666; margin-bottom: 4px; }
+    .msg a { word-break: break-all; }
+    .toast { position: absolute; top: 40px; left: 22px; right: 22px; background: #fffffff0; color: #111; border-radius: 16px; padding: 10px 12px; font-size: 13px; box-shadow: 0 4px 16px #0006; cursor: pointer; }
+    .who { color: #bbb; font-size: 12px; text-align: center; margin-top: 8px; }
+    .sub { font-size: 11px; opacity: 0.6; text-align: center; }
+    .incall-head { text-align: center; font-size: 13px; opacity: 0.8; margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+  <div>
+    <div class="phone">
+      <div class="screen">
+        <div class="statusbar"><span id="time">9:41</span><span>5G ▮▮▮ 🔋</span></div>
+        <div class="tabs"><button id="tab-call" class="active">Phone</button><button id="tab-msgs">Messages <span id="unread"></span></button></div>
+        <div class="view" id="view-call">
+          <div class="idle" id="idle"><div class="clock" id="bigclock"></div><div>No calls</div><div class="sub" style="margin-top:14px">Waiting for ReCart…</div></div>
+          <div class="ring hidden" id="ringing">
+            <div class="avatar">a</div>
+            <div style="font-size:22px">ReCart Store</div>
+            <div class="sub">AI assistant · incoming call</div>
+            <div class="callbtns"><button class="round red" id="decline">✕</button><button class="round green" id="accept">✆</button></div>
+          </div>
+          <div class="hidden" id="incall">
+            <div class="incall-head">ReCart Store (AI assistant) · <span id="call-timer">0:00</span> · <button class="linkish" id="hangup" style="color:#ff6b6b">End call</button></div>
+            <div id="transcript"></div>
+            <div class="replies" id="replies"></div>
+            <div class="say"><input id="say-text" placeholder="Say something…"><button id="say-btn">Send</button><button id="mic" title="Speak (Chrome speech recognition)">🎤</button></div>
+          </div>
+        </div>
+        <div class="view hidden" id="view-msgs"><div id="msgs" class="muted" style="color:#bbb">No messages yet.</div></div>
+      </div>
+      <div class="toast hidden" id="toast"></div>
+    </div>
+    <div class="who">Phone of <select id="customer"></select> · <label><input type="checkbox" id="subs" checked> English subtitles</label></div>
+  </div>
+
+<script type="module">
+import { api, onEvents, fillCustomerSelect, currentCustomerId, speak, stopSpeaking, escapeHtml } from "/js/common.js";
+
+let customers = [];
+let contactId = null;
+let callStart = 0;
+let unread = 0;
+const lang = () => customers.find((c) => c.id === currentCustomerId())?.language || "en";
+
+const REPLIES = {
+  ja: ["はい、お願いします", "いくらになりますか？", "いいえ、今は結構です", "ポイントは貯めておきたいので", "もう電話しないでください"],
+  en: ["Yes please", "How much would I pay?", "No, not now", "I'm saving my points", "Please don't call me again"],
+};
+
+function show(id) {
+  for (const el of ["idle", "ringing", "incall"]) document.getElementById(el).classList.toggle("hidden", el !== id);
+}
+function tab(which) {
+  document.getElementById("view-call").classList.toggle("hidden", which !== "call");
+  document.getElementById("view-msgs").classList.toggle("hidden", which !== "msgs");
+  document.getElementById("tab-call").classList.toggle("active", which === "call");
+  document.getElementById("tab-msgs").classList.toggle("active", which === "msgs");
+  if (which === "msgs") { unread = 0; document.getElementById("unread").textContent = ""; }
+}
+document.getElementById("tab-call").onclick = () => tab("call");
+document.getElementById("tab-msgs").onclick = () => tab("msgs");
+
+// Ring tone with WebAudio (needs one click on the page first, as browsers require).
+let ringTimer = null;
+function ring(on) {
+  clearInterval(ringTimer);
+  if (!on) return;
+  const ctx = window.__ctx || (window.__ctx = new (window.AudioContext || window.webkitAudioContext)());
+  const beep = () => {
+    for (const offset of [0, 0.25]) {
+      const o = ctx.createOscillator(); const g = ctx.createGain();
+      o.frequency.value = 440; g.gain.value = 0.06;
+      o.connect(g); g.connect(ctx.destination);
+      o.start(ctx.currentTime + offset); o.stop(ctx.currentTime + offset + 0.18);
+    }
+  };
+  beep();
+  ringTimer = setInterval(beep, 1400);
+}
+
+function renderTranscript(contact) {
+  const subs = document.getElementById("subs").checked;
+  document.getElementById("transcript").innerHTML = contact.transcript.map((t) => `
+    <div class="bubble ${t.role}">${escapeHtml(t.text)}
+      ${t.role === "agent" && subs && t.text_en && t.text_en !== t.text ? `<span class="en">${escapeHtml(t.text_en)}</span>` : ""}
+      ${t.role === "agent" && t.source ? `<span class="src">${escapeHtml(t.source)}</span>` : ""}
+    </div>`).join("");
+  const done = contact.status !== "in_progress";
+  document.getElementById("replies").innerHTML = done ? '<span class="sub">Call ended</span>' : REPLIES[lang()].map((r) => `<button>${escapeHtml(r)}</button>`).join("");
+  document.getElementById("transcript").lastElementChild?.scrollIntoView({ block: "end" });
+}
+
+async function say(text) {
+  if (!contactId || !text.trim()) return;
+  stopSpeaking();
+  document.getElementById("replies").innerHTML = '<span class="sub">…</span>';
+  const { contact, result } = await api(`/api/contacts/${contactId}/say`, { text });
+  renderTranscript(contact);
+  await speak(result.reply, lang());
+  if (contact.status !== "in_progress") setTimeout(() => endCall(false), 1200);
+}
+
+function endCall(callApi = true) {
+  if (callApi && contactId) api(`/api/contacts/${contactId}/hangup`, {}).catch(() => {});
+  stopSpeaking();
+  ring(false);
+  setTimeout(() => show("idle"), 400);
+}
+
+// Tapping a link: inside the stage view, open it in the store pane; otherwise in a new tab.
+document.getElementById("msgs").addEventListener("click", (e) => {
+  const link = e.target.closest("a[data-link]")?.dataset.link;
+  if (!link) return;
+  e.preventDefault();
+  if (window.top !== window) window.parent.postMessage({ type: "recart-open-link", url: link }, location.origin);
+  else window.open(link, "_blank");
+});
+
+document.getElementById("replies").addEventListener("click", (e) => { if (e.target.tagName === "BUTTON") say(e.target.textContent); });
+document.getElementById("say-btn").onclick = () => { const el = document.getElementById("say-text"); say(el.value); el.value = ""; };
+document.getElementById("say-text").addEventListener("keydown", (e) => { if (e.key === "Enter") document.getElementById("say-btn").click(); });
+document.getElementById("hangup").onclick = () => endCall(true);
+document.getElementById("subs").onchange = async () => { if (contactId) renderTranscript((await api(`/api/contacts/${contactId}`)).contact); };
+
+// Optional: Chrome's speech recognition (audio goes to the browser vendor's service; use buttons if that's not OK).
+document.getElementById("mic").onclick = () => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return alert("Speech recognition isn't available in this browser. Use the reply buttons.");
+  const rec = new SR();
+  rec.lang = lang() === "ja" ? "ja-JP" : "en-US";
+  rec.onresult = (e) => say(e.results[0][0].transcript);
+  rec.start();
+};
+
+document.getElementById("accept").onclick = async () => {
+  ring(false);
+  const { contact } = await api(`/api/contacts/${contactId}/answer`, {});
+  callStart = Date.now();
+  show("incall");
+  renderTranscript(contact);
+  const opening = contact.transcript[0];
+  if (opening) await speak(opening.text, lang());
+};
+document.getElementById("decline").onclick = async () => {
+  ring(false);
+  await api(`/api/contacts/${contactId}/missed`, {});
+  show("idle");
+};
+
+function addMessage(m) {
+  const box = document.getElementById("msgs");
+  if (box.classList.contains("muted")) { box.classList.remove("muted"); box.innerHTML = ""; }
+  const from = m.channel === "sms" ? "SMS · ReCart Store" : m.channel === "alexa" ? "Alexa app" : "ReCart Store app";
+  const html = escapeHtml(m.text).replace(escapeHtml(m.link), `<a href="${m.link}" data-link="${m.link}">${escapeHtml(location.origin + m.link)}</a>`);
+  box.insertAdjacentHTML("afterbegin", `<div class="msg"><div class="from">${from} · now</div>${html}</div>`);
+  unread += 1;
+  document.getElementById("unread").textContent = `(${unread})`;
+  const toast = document.getElementById("toast");
+  toast.innerHTML = `<b>${from}</b><br>${escapeHtml(m.text.slice(0, 90))}…`;
+  toast.classList.remove("hidden");
+  toast.onclick = () => { toast.classList.add("hidden"); tab("msgs"); };
+  setTimeout(() => toast.classList.add("hidden"), 6000);
+}
+
+async function loadMessages() {
+  document.getElementById("msgs").innerHTML = "No messages yet.";
+  document.getElementById("msgs").classList.add("muted");
+  unread = 0;
+  const { contacts } = await api(`/api/contacts?customerId=${encodeURIComponent(currentCustomerId())}`);
+  for (const c of contacts) for (const m of c.messages) addMessage(m);
+  document.getElementById("toast").classList.add("hidden");
+}
+
+onEvents((event) => {
+  if (event.customerId && event.customerId !== currentCustomerId()) return;
+  if (event.type === "call.incoming") {
+    contactId = event.contactId;
+    tab("call");
+    show("ringing");
+    document.getElementById("ringing").classList.add("pulse");
+    ring(true);
+  } else if (event.type === "message.sent") {
+    addMessage(event);
+  } else if (event.type === "demo.reset") {
+    endCall(false);
+    loadMessages();
+  }
+});
+
+setInterval(() => {
+  const now = new Date();
+  document.getElementById("time").textContent = now.toTimeString().slice(0, 5);
+  document.getElementById("bigclock").textContent = now.toTimeString().slice(0, 5);
+  if (callStart) { const s = Math.floor((Date.now() - callStart) / 1000); document.getElementById("call-timer").textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
+}, 1000);
+
+customers = await fillCustomerSelect(document.getElementById("customer"));
+window.addEventListener("recart-customer", () => { show("idle"); loadMessages(); });
+loadMessages();
+</script>
+</body>
+</html>

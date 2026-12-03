@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Echo Show (simulated) · ReCart</title>
+  <link rel="stylesheet" href="/css/app.css">
+  <style>
+    body { background: #e9ecef; display: grid; place-items: center; min-height: 100vh; }
+    .echo { width: 100%; max-width: 520px; aspect-ratio: 16 / 10; background: #1d1f24; border-radius: 22px; padding: 16px; box-shadow: 0 10px 30px #0004; position: relative; }
+    .display { background: radial-gradient(circle at 30% 20%, #17345c, #0b1625); color: #fff; height: 100%; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; }
+    .ringlight { position: absolute; left: 50%; transform: translateX(-50%); bottom: -10px; width: 60%; height: 8px; border-radius: 8px; background: #333; }
+    .ringlight.yellow { background: #ffd400; box-shadow: 0 0 18px #ffd400; animation: glow 1.2s infinite alternate; }
+    @keyframes glow { from { opacity: 0.55; } to { opacity: 1; } }
+    .clock { font-size: 44px; font-weight: 200; }
+    .notif { margin-top: auto; background: #ffffff1a; border-radius: 12px; padding: 12px; }
+    .notif .en { font-size: 12px; opacity: 0.7; margin-top: 6px; }
+    .actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+    .actions button { border: none; border-radius: 18px; padding: 7px 12px; }
+    .speak { background: #00caff; color: #04121d; }
+    .dismiss { background: #ffffff2a; color: #fff; }
+    .who { margin-top: 14px; font-size: 13px; color: #333; text-align: center; }
+  </style>
+</head>
+<body>
+  <div style="width:min(560px,96vw)">
+    <div class="echo">
+      <div class="display">
+        <div class="clock" id="clock"></div>
+        <div style="opacity:0.7">Echo Show (simulated)</div>
+        <div class="notif hidden" id="notif">
+          <div>🛒 <b>ReCart Store</b> · You have a notification</div>
+          <div id="notif-text" style="margin-top:6px"></div>
+          <div class="en" id="notif-en"></div>
+          <div class="actions">
+            <button class="speak" id="read">"Alexa, what are my notifications?"</button>
+            <button class="speak" id="finish">"Alexa, finish my order"</button>
+            <button class="dismiss" id="dismiss">"Alexa, dismiss"</button>
+          </div>
+        </div>
+        <div class="notif hidden" id="done"></div>
+      </div>
+      <div class="ringlight" id="light"></div>
+    </div>
+    <div class="who">Echo of <select id="customer"></select></div>
+  </div>
+<script type="module">
+import { api, onEvents, fillCustomerSelect, currentCustomerId, speak, escapeHtml } from "/js/common.js";
+let customers = [];
+let current = null;
+const lang = () => customers.find((c) => c.id === currentCustomerId())?.language || "en";
+
+function showNotification(event) {
+  current = event;
+  document.getElementById("notif-text").textContent = event.text;
+  document.getElementById("notif-en").textContent = event.subtitle && event.subtitle !== event.text ? event.subtitle : "";
+  document.getElementById("notif").classList.remove("hidden");
+  document.getElementById("done").classList.add("hidden");
+  document.getElementById("light").classList.add("yellow");
+}
+function finishCard(html) {
+  document.getElementById("notif").classList.add("hidden");
+  const done = document.getElementById("done");
+  done.innerHTML = html;
+  done.classList.remove("hidden");
+  document.getElementById("light").classList.remove("yellow");
+}
+
+document.getElementById("read").onclick = () => current && speak(current.text, lang());
+document.getElementById("finish").onclick = async () => {
+  if (!current) return;
+  await api(`/api/contacts/${current.contactId}/alexa`, { action: "finish" });
+  const msg = lang() === "ja" ? "スマートフォンにリンクをお送りしました。タップするとポイント適用済みでご注文画面が開きます。" : "I've sent a link to your phone. Tap it and checkout opens with your points applied.";
+  finishCard(`✅ ${escapeHtml(msg)}`);
+  speak(msg, lang());
+  current = null;
+};
+document.getElementById("dismiss").onclick = async () => {
+  if (!current) return;
+  await api(`/api/contacts/${current.contactId}/alexa`, { action: "dismiss" });
+  finishCard("Notification dismissed.");
+  current = null;
+};
+
+onEvents((event) => {
+  if (event.customerId && event.customerId !== currentCustomerId()) return;
+  if (event.type === "alexa.notification") showNotification(event);
+  if (event.type === "demo.reset") { document.getElementById("notif").classList.add("hidden"); document.getElementById("done").classList.add("hidden"); document.getElementById("light").classList.remove("yellow"); }
+});
+setInterval(() => (document.getElementById("clock").textContent = new Date().toTimeString().slice(0, 5)), 1000);
+customers = await fillCustomerSelect(document.getElementById("customer"));
+</script>
+</body>
+</html>

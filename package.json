@@ -1,0 +1,14 @@
+{
+  "name": "recart",
+  "version": "0.1.0",
+  "description": "ReCart: win back Pay with Points customers who leave Single Page Checkout, with a Gen AI voice, Alexa or SMS nudge and a one-tap link back to SPC.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.mjs"
+  }
+}

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ReCart</title>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <div class="nav">
+    <a class="logo" href="/">ReCart</a>
+    <span class="demo-tag">SV Tech India Gen AI Hackathon 2026 · team ReCart</span>
+  </div>
+  <div class="page">
+    <div class="card">
+      <h1>Turn SPC drop-offs into points-powered orders</h1>
+      <p>When a Pay with Points customer leaves Single Page Checkout, ReCart's Gen AI agent reaches out on a channel they allowed. It might be a voice call, Alexa or a message. It tells them what their V POINT, Recruit Points or d POINT would pay, then sends a one-tap link that reopens checkout with the points applied. If they say no, it asks why, and those reasons go to the points team.</p>
+      <p class="muted">All customers, carts, points and orders here are synthetic. Nothing calls production systems.</p>
+      <p>Status: <span id="llm" class="pill">…</span> <span id="polly" class="pill">…</span> <span class="muted" id="cfg"></span></p>
+      <p>Demo customer: <select id="customer"></select> <button class="btn secondary" id="reset">Reset demo</button></p>
+    </div>
+    <h2 style="margin-top:18px">Open</h2>
+    <div class="tiles">
+      <a class="tile" href="/stage.html"><div class="icon">🎬</div><b>Stage view</b><div class="muted">Store and dashboard side by side. Use this for the demo recording.</div></a>
+      <a class="tile" href="/store/" target="_blank"><div class="icon">🛒</div><b>Demo store and SPC</b><div class="muted">Add to cart, check out, then leave without ordering.</div></a>
+      <a class="tile" href="/dashboard.html" target="_blank"><div class="icon">📊</div><b>Dashboard</b><div class="muted">Funnel, recovered GMS, reasons, guardrails, simulation.</div></a>
+    </div>
+  </div>
+<script type="module">
+import { api, fillCustomerSelect } from "/js/common.js";
+await fillCustomerSelect(document.getElementById("customer"));
+const s = await api("/api/status");
+const llm = document.getElementById("llm");
+llm.textContent = s.llm.enabled ? `Bedrock on (${s.llm.model})` : `LLM: ${s.llm.mode}`;
+llm.className = `pill ${s.llm.enabled ? "on" : "off"}`;
+const polly = document.getElementById("polly");
+polly.textContent = s.polly.enabled ? "Polly voices" : "Browser voices";
+polly.className = `pill ${s.polly.enabled ? "on" : "off"}`;
+document.getElementById("cfg").textContent = `Drop-off after ${s.detection.abandonAfterSeconds}s · min saving ¥${s.guardrails.minSavingsYen} · quiet hours ${s.guardrails.ignoreQuietHours ? "off (demo)" : s.guardrails.quietHours} · links: ${s.links.mode}`;
+document.getElementById("reset").onclick = async () => { await api("/api/demo/reset", {}); location.reload(); };
+</script>
+</body>
+</html>
