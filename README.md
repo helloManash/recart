@@ -18,7 +18,20 @@ Try it locally with any static server on 127.0.0.1, for example `python3 -m http
 
 ## Deploy on Vercel
 
-1. In Vercel, Add New → Project → import `github.com/helloManash/recart`.
-2. Framework Preset: **Other**. Root Directory: the repo root. Build Command: leave empty. Output Directory: **`web`**. No environment variables.
-3. Deploy. `vercel.json` already sets the output directory, `noindex` and security headers. There are no serverless functions.
-4. Recommended: Project Settings → Deployment Protection → turn on **Vercel Authentication** so only people you invite can open it.
+Every push to `main` runs the tests and deploys to Vercel (`.github/workflows/deploy.yml`, using the repo secret `VERCEL_TOKEN`). Live site: https://recart-gamma.vercel.app/store/
+
+`web/` is the static site. `api/` holds the Vercel functions:
+
+- `POST /api/session`: saves the checkout session (customer, cart, points) in Upstash Redis.
+- `POST /api/cart-drop`: on drop-off, builds the `CART_DROP` event (best points program, reason, customer message) and sends it to `QUEUE_URL`.
+- `GET /api/events`: the latest events, whether the queue accepted them, and the per-customer limit.
+- `GET|POST /api/test-queue`: a stand-in queue for testing.
+
+Vercel environment variables: `QUEUE_URL`, `ALLOWED_PHONES` (comma-separated E.164 numbers that may be sent to the queue), `MAX_EVENTS_PER_CUSTOMER` (default 4), `EVENT_LIMIT_WINDOW_HOURS` (0 = no reset), and the Upstash ones (`KV_REST_API_URL`, `KV_REST_API_TOKEN`), which Vercel adds when the database is connected.
+
+## Working on it together
+
+1. The repo owner adds you: Settings → Collaborators → Add people (your GitHub username). Accept the email invite.
+2. `git clone git@github.com:helloManash/recart.git` (or the HTTPS URL), make a branch, push it, and open a pull request. Merging to `main` deploys.
+3. Before pushing: `node --test test/*.test.mjs`. If you change anything in `src/`, run `node scripts/sync-web-lib.mjs` too.
+4. Never commit keys or tokens. They belong in Vercel environment variables or GitHub secrets.
