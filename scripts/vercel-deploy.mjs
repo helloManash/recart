@@ -1,4 +1,4 @@
-// Deploys web/ to the Vercel project "recart" through the Vercel REST API (no Vercel CLI needed).
+// Deploys web/ (static) and api/ (functions) to the Vercel project "recart" through the Vercel REST API (no Vercel CLI needed).
 // Usage: VERCEL_TOKEN=... node scripts/vercel-deploy.mjs   (run from the repo root)
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -9,6 +9,9 @@ const H = { authorization: `Bearer ${T}` };
 const walk = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]));
 const files = [];
 for (const p of walk(join(ROOT, "web"))) files.push({ file: relative(join(ROOT, "web"), p), data: readFileSync(p) });
+// Serverless functions (api/*.js; files under api/_lib are helpers, not routes) and package.json for "type": "module".
+for (const p of walk(join(ROOT, "api"))) files.push({ file: relative(ROOT, p), data: readFileSync(p) });
+files.push({ file: "package.json", data: readFileSync(join(ROOT, "package.json")) });
 const vj = JSON.parse(readFileSync(join(ROOT, "vercel.json"), "utf8"));
 delete vj.outputDirectory; delete vj.buildCommand; delete vj.installCommand; delete vj.framework;
 files.push({ file: "vercel.json", data: Buffer.from(JSON.stringify(vj, null, 2)) });

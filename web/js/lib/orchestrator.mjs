@@ -290,9 +290,9 @@ export class Orchestrator {
         contact.status = "recovered";
         contact.recoveredOrderId = order.id;
       }
-      this.state.emit("order.recovered", { orderId: order.id, contactId: purchase.recoveredBy, customerId: order.customerId, totalYen, pointsYen: order.pointsYen });
+      this.state.emit("order.recovered", { orderId: order.id, purchaseId, contactId: purchase.recoveredBy, customerId: order.customerId, totalYen, pointsYen: order.pointsYen });
     } else {
-      this.state.emit("order.placed", { orderId: order.id, customerId: order.customerId, totalYen, pointsYen: order.pointsYen });
+      this.state.emit("order.placed", { orderId: order.id, purchaseId, customerId: order.customerId, totalYen, pointsYen: order.pointsYen });
     }
     return order;
   }

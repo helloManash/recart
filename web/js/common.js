@@ -3,6 +3,7 @@
 // BroadcastChannel (plus the storage event as a fallback).
 
 import { createLocalApi } from "/js/local-api.mjs";
+import { syncEvent } from "/js/server-sync.js";
 
 const STATE_KEY = "recart.state.v1";
 const channel = "BroadcastChannel" in window ? new BroadcastChannel("recart") : null;
@@ -25,6 +26,7 @@ const local = createLocalApi({
     for (const event of events) {
       channel?.postMessage(event);
       deliver(event);
+      syncEvent(api, event).catch((error) => console.warn(error));
     }
   },
 });

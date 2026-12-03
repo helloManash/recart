@@ -1,5 +1,6 @@
 // Shared pieces of the demo storefront: header, cart (kept in localStorage), product art, ratings.
 import { api, yen, escapeHtml, currentCustomerId, setCustomerId, onEvents, exitCheckout } from "/js/common.js";
+import { getPhone, setPhone } from "/js/server-sync.js";
 
 export { api, yen, escapeHtml, currentCustomerId, onEvents, exitCheckout };
 
@@ -204,8 +205,11 @@ function watchMessages(me) {
 export function demoPanel(html) {
   const wrap = document.createElement("div");
   wrap.className = "demo-fab";
-  wrap.innerHTML = `<button class="demo-toggle" aria-label="Demo controls">⚙</button><div class="demo-body hidden">${html}<p class="muted">Demo store. Synthetic data only. Everything runs in this browser.</p></div>`;
+  wrap.innerHTML = `<button class="demo-toggle" aria-label="Demo controls">⚙</button><div class="demo-body hidden">${html}<label>Phone for the ReCart call<input id="demo-phone" type="tel" placeholder="+91..." autocomplete="tel"></label><p class="muted">Demo store. Synthetic data only. On drop-off, the cart is saved and a CART_DROP event goes to the voice queue (allow-listed numbers only).</p></div>`;
   wrap.querySelector(".demo-toggle").addEventListener("click", () => wrap.querySelector(".demo-body").classList.toggle("hidden"));
+  const phone = wrap.querySelector("#demo-phone");
+  phone.value = getPhone();
+  phone.addEventListener("change", () => setPhone(phone.value));
   document.body.append(wrap);
   return wrap;
 }
