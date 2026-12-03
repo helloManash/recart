@@ -120,6 +120,17 @@ export function createLocalApi({ storage, locks = null, now = () => Date.now(), 
     const totalYen = purchase.pricing?.totalYen ?? 0;
     return { purchase, customer: customer ? customerView(customer, totalYen) : null, bestOffer: customer ? bestPointsOffer(customer, totalYen) : null };
   });
+  // SPC quantity change: reprice the purchase with the new items.
+  route("POST", "/api/purchases/([\\w-]+)/items", ({ items }, [id]) => {
+    const purchase = state.purchases.get(id);
+    if (!purchase) throw fail(404, "Unknown purchase");
+    if (purchase.status === "placed") throw fail(409, "Order already placed");
+    const pricing = priceCart((items || []).filter((i) => i.quantity > 0));
+    if (!pricing.lines.length) throw fail(400, "Cart is empty");
+    purchase.pricing = pricing;
+    purchase.items = pricing.lines;
+    return { purchase };
+  });
   route("POST", "/api/spc/view", ({ purchaseId }) => {
     const purchase = state.purchases.get(purchaseId);
     if (!purchase) throw fail(404, "Unknown purchase");

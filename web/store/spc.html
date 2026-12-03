@@ -7,46 +7,129 @@
   <title>Amazon.co.jp Checkout (demo)</title>
   <link rel="stylesheet" href="/css/store.css">
 </head>
-<body class="store">
+<body class="store spc-page">
   <div class="spc-top">
     <a class="az-logo" href="/store/cart.html" id="logo-link">amazon<span>.co.jp</span></a>
-    <h1>Checkout (<a href="/store/cart.html" id="count"></a>)</h1>
-    <span class="lock">🔒</span>
+    <h1>Secure checkout <span class="lock">🔒</span></h1>
+    <a class="spc-cart" href="/store/cart.html" id="cart-link">🛒 Cart</a>
   </div>
   <div class="spc">
     <div>
       <div id="recart-banner" class="recart-banner hidden"></div>
       <div id="error" class="az-flash warn hidden"></div>
-      <section class="spc-step">
-        <span class="n">1</span><h3>Delivering to <span id="name"></span></h3><a class="change">Change</a>
-        <div class="body muted">1-2-3 Demo-cho, Meguro-ku, Tokyo 153-0064, Japan (synthetic)</div>
-      </section>
-      <section class="spc-step">
-        <span class="n">2</span><h3>Payment method</h3><a class="change">Change</a>
-        <div class="body">
-          <div>💳 VISA ending in 0000 <span class="muted">(demo card)</span></div>
-          <div style="margin-top:12px"><b>Use your points</b> <span class="muted">1 point = ¥1</span></div>
-          <div id="points"></div>
-        </div>
-      </section>
-      <section class="spc-step">
-        <span class="n">3</span><h3>Review items and delivery</h3><span></span>
-        <div class="body"><div id="delivery" style="color:#067d62;font-weight:700"></div><div id="items"></div></div>
-      </section>
+
+      <!-- Review view -->
+      <div id="review-view">
+        <section class="spc-card">
+          <div class="spc-head"><h3>Delivering to <span id="name"></span></h3><a href="#" class="change">Change</a></div>
+          <div id="address"></div>
+          <a href="#" class="small-link">Add delivery instructions</a>
+        </section>
+
+        <section class="spc-card">
+          <div class="spc-head"><h3 id="paying-with">Paying with</h3><a href="#" class="change" id="change-pay">Change</a></div>
+          <div class="muted">Installments available (depending on your card)</div>
+          <div class="pp-box">
+            <b>Use Partner Points</b>
+            <div class="muted" id="points-summary"></div>
+            <div id="points"></div>
+          </div>
+          <a href="#" class="small-link" id="promo-link">Use a gift card, voucher, or promo code</a>
+        </section>
+
+        <section class="spc-card">
+          <div class="muted">Want to save time on your next order and go directly to this step when checking out?</div>
+          <label class="default-box"><input type="checkbox"> Default to this delivery address and payment method.</label>
+        </section>
+
+        <section class="spc-card">
+          <h3 class="arrive" id="delivery"></h3>
+          <div class="delivery-grid">
+            <div id="items"></div>
+            <div class="ship-opts">
+              <b>Choose your delivery option:</b>
+              <label><input type="radio" name="ship" value="fast" checked> <span id="opt-fast"></span></label>
+              <label><input type="radio" name="ship" value="std"> <span id="opt-std"></span></label>
+            </div>
+          </div>
+        </section>
+
+        <section class="spc-card place-bar">
+          <button class="az-btn" id="place-bottom">Place your order</button>
+          <div><div class="grand-line">Order total: <span id="grand-bottom"></span></div>
+          <div class="muted terms">By placing your order, you agree to the demo store's conditions of use and privacy notice. This is a hackathon demo: no real order, payment or delivery happens.</div></div>
+        </section>
+      </div>
+
+      <!-- Payment method view (opens from "Change") -->
+      <div id="pay-view" class="hidden">
+        <section class="spc-card">
+          <div class="spc-head"><h3>Delivering to <span id="name-2"></span></h3></div>
+          <div id="address-2" class="muted"></div>
+        </section>
+        <section class="spc-card">
+          <h3 style="margin-top:0">Payment method</h3>
+          <div class="pay-group">
+            <div class="pay-title">Your credit cards <span class="muted cols"><span>Name on card</span><span>Expires on</span></span></div>
+            <div id="cards"></div>
+            <a href="#" class="small-link">＋ Add a credit or debit card</a> <span class="muted">All major cards accepted.</span>
+          </div>
+          <div class="pay-group">
+            <div class="pay-title">Payment plans</div>
+            <label class="pay-row"><input type="radio" name="pm" value="installments"> <span><b>Installment plan</b><br><span class="muted">3 to 60 monthly payments, no credit card required.</span></span></label>
+            <label class="pay-row"><input type="radio" name="pm" value="paylater"> <span><b>Pay later</b><br><span class="muted">Pay next month by convenience store or bank transfer.</span></span></label>
+            <label class="pay-row"><input type="radio" name="pm" value="carrier"> <span><b>Mobile carrier billing</b><br><span class="muted">Add it to your phone bill.</span></span></label>
+          </div>
+          <div class="pay-group">
+            <div class="pay-title">Amazon Points, Gift Card, Partner points and Product Voucher</div>
+            <div class="pay-row static"><span><b>Redeem Amazon Points:</b> 0 pt available (¥0 equiv.)</span></div>
+            <div id="pay-points"></div>
+            <div class="muted" style="margin:8px 0">You can earn Amazon Points with purchases.</div>
+            <div class="promo"><input id="promo" placeholder="Enter Code"><button class="az-btn white" id="promo-apply" type="button">Apply</button></div>
+            <div id="promo-msg" class="muted"></div>
+          </div>
+          <div class="pay-group">
+            <div class="pay-title">Other payment options</div>
+            <label class="pay-row"><input type="radio" name="pm" value="konbini"> <span><b>Convenience store / ATM / internet banking</b><br><span class="muted">We ship after you pay, so delivery takes longer. You get a payment number by email.</span></span></label>
+          </div>
+          <button class="az-btn" id="use-pay-bottom" style="width:auto;padding:9px 24px">Use this payment method</button>
+        </section>
+        <section class="spc-card muted-card">
+          <h3 class="arrive" id="delivery-2"></h3>
+          <div id="items-2" class="muted"></div>
+          <a href="#" class="small-link" id="back-review">Review order</a>
+        </section>
+      </div>
+
+      <div class="spc-legal">
+        <p><b>Do you need help?</b> Explore our <a href="#">Help pages</a> or <a href="#">contact us</a>.</p>
+        <p>For an item sold by the demo store: after you place your order we show a confirmation page. In a real store you would also get an email when the item ships. This demo only uses synthetic data.</p>
+        <p>Returns: in this demo nothing is shipped, so there is nothing to return.</p>
+        <p><a href="/store/cart.html" id="back-cart">Back to cart</a></p>
+      </div>
     </div>
+
     <aside class="az-box summary">
       <button class="az-btn" id="place">Place your order</button>
-      <p class="muted" style="text-align:center">By placing your order you agree to the demo store's conditions.</p>
-      <h3 style="margin:8px 0">Order Summary</h3>
+      <button class="az-btn hidden" id="use-pay">Use this payment method</button>
+      <p class="muted terms" id="side-terms">By placing your order, you agree to the demo store's conditions of use and privacy notice.</p>
       <div class="row"><span>Items:</span><span id="subtotal"></span></div>
-      <div class="row"><span>Delivery:</span><span id="shipping"></span></div>
+      <div class="row"><span>Shipping &amp; handling:</span><span id="shipping"></span></div>
       <div class="row"><span>Total:</span><span id="total"></span></div>
       <div class="row pts hidden" id="points-line"><span id="points-label">Points:</span><span id="points-amount"></span></div>
       <div class="row grand"><span>Order total:</span><span id="grand"></span></div>
+      <div class="row earn"><span>Points to be earned:</span><span id="earn"></span></div>
+      <a href="#" class="small-link" id="breakdown-link">Breakdown</a>
+      <div id="breakdown" class="muted hidden"></div>
     </aside>
   </div>
+  <footer class="spc-foot">
+    <a href="#top" onclick="scrollTo(0,0);return false">Back to top</a>
+    <div class="links"><a href="#">Help</a><a href="#">Conditions of Use</a><a href="#">Privacy Notice</a><a href="#">Interest-Based Ads</a><a href="#">Terms and Conditions</a></div>
+    <div class="muted">Hackathon demo store</div>
+  </footer>
 <script type="module">
-import { api, yen, escapeHtml, productArt, demoPanel, clearCart, saveOrder, exitCheckout } from "/js/store.js";
+import { api, yen, escapeHtml, productArt, demoPanel, clearCart, saveOrder, exitCheckout, getCart, saveCart, qtyStepper } from "/js/store.js";
 
 const params = new URLSearchParams(location.search);
 const purchaseId = params.get("purchase");
@@ -54,63 +137,170 @@ let applied = params.get("apply") || "";
 let data;
 let placed = false;
 let left = false;
+let ship = "fast";
+let view = "review";
 const lang = () => (data?.customer?.language === "ja" ? "ja" : "en");
+const $ = (id) => document.getElementById(id);
+
+// Demo cards, named after the signed-in demo customer. No real card data.
+const cards = () => [
+  { id: "visa", brand: "VISA", last4: "0000", expires: "12/2031" },
+  { id: "jcb", brand: "JCB", last4: "1111", expires: "04/2030" },
+];
+let payment = "visa";
+const payLabel = () => {
+  const c = cards().find((x) => x.id === payment);
+  if (c) return `Paying with ${c.brand} ${c.last4}`;
+  return { installments: "Paying with an installment plan", paylater: "Paying later", carrier: "Paying with mobile carrier billing", konbini: "Paying at a convenience store" }[payment] || "Paying with";
+};
+const address = (c) => `153-0064, Tokyo-to, Meguro-ku, Demo-cho 1-2-3, Sample Building 4F, Japan <span class="muted">(synthetic)</span>`;
+const dateIn = (days) => new Date(Date.now() + days * 86400000).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
+
+function pointsName(pt) {
+  return pt.programName[lang()] || pt.programName.en;
+}
 
 function render() {
   const { purchase, customer } = data;
   const p = purchase.pricing;
   const l = lang();
   const count = purchase.items.reduce((n, i) => n + i.quantity, 0);
-  document.getElementById("count").textContent = `${count} item${count === 1 ? "" : "s"}`;
-  document.getElementById("name").textContent = customer.name;
-  const d = new Date(Date.now() + 86400000).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
-  document.getElementById("delivery").textContent = `Arriving ${d}`;
-  document.getElementById("items").innerHTML = purchase.items.map((i) => `<div class="item-row">${productArt(i.image, 70)}<div style="flex:1">${escapeHtml(i.title[l] || i.title.en)}<div class="muted">Qty: ${i.quantity}</div></div><b>${yen(i.lineTotalYen)}</b></div>`).join("");
-  document.getElementById("points").innerHTML = customer.points.length
-    ? customer.points.map((pt) => {
-        const on = applied === pt.program;
-        return `<label class="points-row ${on ? "applied" : ""}" data-program="${pt.program}">
-          <input type="checkbox" ${on ? "checked" : ""} data-program="${pt.program}">
-          <span class="chip" style="background:${pt.color}">${escapeHtml(pt.programName.en.slice(0, 2))}</span>
-          <span style="flex:1"><b>${escapeHtml(pt.programName[l] || pt.programName.en)}</b><br><span class="muted">${pt.balance.toLocaleString("en-US")} pts available · use ${yen(pt.usableYen)} on this order</span></span>
-        </label>`;
-      }).join("")
-    : '<span class="muted">No points accounts linked.</span>';
+  $("cart-link").textContent = `🛒 Cart (${count})`;
+  $("name").textContent = $("name-2").textContent = customer.name;
+  $("address").innerHTML = $("address-2").innerHTML = address(customer);
+  $("paying-with").textContent = payLabel();
+
+  const days = ship === "fast" ? 1 : 3;
+  const arrive = `Arriving ${dateIn(days)}`;
+  $("delivery").textContent = $("delivery-2").textContent = arrive;
+  const shipPrice = p.shippingYen ? yen(p.shippingYen) : "FREE";
+  $("opt-fast").innerHTML = `<b>Fast</b> ${dateIn(1)} <span class="free">${shipPrice}</span>`;
+  $("opt-std").innerHTML = `<b>Standard</b> ${dateIn(3)} <span class="free">${shipPrice}</span>`;
+
+  $("items").innerHTML = purchase.items.map((i) => `
+    <div class="spc-item">
+      ${productArt(i.image, 90)}
+      <div>
+        <div class="t">${escapeHtml(i.title[l] || i.title.en)}</div>
+        <div class="price-red">${yen(i.lineTotalYen)} <span class="muted">(${yen(i.unitPriceYen)} / count)</span></div>
+        <div class="muted">${Math.floor(i.lineTotalYen * 0.01)} pt (1%)</div>
+        <div class="muted">Ships from Amazon.co.jp · Sold by Amazon.co.jp</div>
+        <div style="margin:6px 0">${qtyStepper(i.asin, i.quantity)}</div>
+        <div class="muted">Gift options not available</div>
+      </div>
+    </div>`).join("");
+  $("items-2").textContent = purchase.items.map((i) => i.title[l] || i.title.en).join(", ");
+
+  $("points-summary").textContent = customer.points.length
+    ? customer.points.map((pt) => `${pointsName(pt)} (${yen(pt.balance)})`).join(", ") + " available"
+    : "No partner points linked to this account.";
+  $("points").innerHTML = customer.points.map((pt) => {
+    const on = applied === pt.program;
+    return `<label class="points-row ${on ? "applied" : ""}" data-program="${pt.program}">
+      <input type="checkbox" ${on ? "checked" : ""} data-program="${pt.program}">
+      <span class="chip" style="background:${pt.color}">${escapeHtml(pt.programName.en.slice(0, 2))}</span>
+      <span style="flex:1"><b>Use ${escapeHtml(pointsName(pt))}</b><br><span class="muted">${pt.balance.toLocaleString("en-US")} pts available · use ${yen(pt.usableYen)} on this order</span></span>
+    </label>`;
+  }).join("");
+
+  $("cards").innerHTML = cards().map((c) => `
+    <label class="pay-row card"><input type="radio" name="pm" value="${c.id}" ${payment === c.id ? "checked" : ""}>
+      <span class="card-main"><b>${c.brand}</b> ending in ${c.last4}<br><span class="muted">Installments available (depending on your card)</span></span>
+      <span class="card-name">${escapeHtml(customer.name)}</span><span class="card-exp">${c.expires}</span></label>`).join("");
+  document.querySelectorAll('#pay-view input[name="pm"]').forEach((r) => (r.checked = r.value === payment));
+  $("pay-points").innerHTML = customer.points.map((pt) => `
+    <label class="pay-row pp" data-pay-program="${pt.program}"><input type="checkbox" ${applied === pt.program ? "checked" : ""}>
+      <span><b>Use ${escapeHtml(pointsName(pt))}</b> <span class="muted">****${pt.program.slice(0, 4).toUpperCase()}</span><br>${yen(pt.balance)} (${pt.balance.toLocaleString("en-US")} Points) available</span></label>`).join("");
+
   const account = customer.points.find((pt) => pt.program === applied);
   const pointsYen = account ? account.usableYen : 0;
-  document.getElementById("subtotal").textContent = yen(p.subtotalYen);
-  document.getElementById("shipping").textContent = p.shippingYen ? yen(p.shippingYen) : "FREE";
-  document.getElementById("total").textContent = yen(p.totalYen);
-  document.getElementById("points-line").classList.toggle("hidden", !pointsYen);
-  document.getElementById("points-label").textContent = `${account ? account.programName[l] || account.programName.en : "Points"}:`;
-  document.getElementById("points-amount").textContent = `-${yen(pointsYen)}`;
-  document.getElementById("grand").textContent = yen(p.totalYen - pointsYen);
-  const status = document.getElementById("status");
+  const due = p.totalYen - pointsYen;
+  $("subtotal").textContent = yen(p.subtotalYen);
+  $("shipping").textContent = yen(p.shippingYen);
+  $("total").textContent = yen(p.totalYen);
+  $("points-line").classList.toggle("hidden", !pointsYen);
+  $("points-label").textContent = `${account ? pointsName(account) : "Points"}:`;
+  $("points-amount").textContent = `-${yen(pointsYen)}`;
+  $("grand").textContent = $("grand-bottom").textContent = yen(due);
+  const earn = Math.floor(due * 0.01);
+  $("earn").textContent = `+${earn} pt`;
+  $("breakdown").textContent = `1% of the amount paid by card (${yen(due)}) = ${earn} pt. Points used don't earn points.`;
+
+  const pay = view === "pay";
+  $("review-view").classList.toggle("hidden", pay);
+  $("pay-view").classList.toggle("hidden", !pay);
+  $("place").classList.toggle("hidden", pay);
+  $("use-pay").classList.toggle("hidden", !pay);
+  $("side-terms").classList.toggle("hidden", pay);
+  const status = $("status");
   if (status) status.textContent = purchase.status;
 }
 
-document.getElementById("points").addEventListener("click", (e) => {
+function togglePoints(program) {
+  applied = applied === program ? "" : program;
+  render();
+}
+$("points").addEventListener("click", (e) => {
   const row = e.target.closest("[data-program]");
   if (!row) return;
   e.preventDefault();
-  applied = applied === row.dataset.program ? "" : row.dataset.program;
+  togglePoints(row.dataset.program);
+});
+$("pay-points").addEventListener("click", (e) => {
+  const row = e.target.closest("[data-pay-program]");
+  if (!row) return;
+  e.preventDefault();
+  togglePoints(row.dataset.payProgram);
+});
+$("pay-view").addEventListener("change", (e) => {
+  if (e.target.name === "pm") payment = e.target.value;
+});
+const openPay = (e) => { e?.preventDefault(); view = "pay"; render(); scrollTo(0, 0); };
+const closePay = (e) => { e?.preventDefault(); view = "review"; render(); scrollTo(0, 0); };
+$("change-pay").addEventListener("click", openPay);
+$("promo-link").addEventListener("click", openPay);
+$("use-pay").addEventListener("click", closePay);
+$("use-pay-bottom").addEventListener("click", closePay);
+$("back-review").addEventListener("click", closePay);
+$("promo-apply").addEventListener("click", () => ($("promo-msg").textContent = $("promo").value ? "That code isn't valid in the demo store." : "Enter a code first."));
+$("breakdown-link").addEventListener("click", (e) => { e.preventDefault(); $("breakdown").classList.toggle("hidden"); });
+document.querySelectorAll('input[name="ship"]').forEach((r) => r.addEventListener("change", () => { ship = r.value; render(); }));
+document.querySelectorAll(".change:not(#change-pay), .small-link:not([id])").forEach((a) => a.addEventListener("click", (e) => e.preventDefault()));
+
+// Quantity change on the checkout page: reprice the purchase and keep the cart in step.
+$("items").addEventListener("click", async (e) => {
+  const b = e.target.closest("button[data-step]");
+  if (!b) return;
+  const items = data.purchase.items.map((i) => ({ asin: i.asin, quantity: i.asin === b.dataset.id ? Math.min(10, i.quantity + Number(b.dataset.step)) : i.quantity })).filter((i) => i.quantity > 0);
+  if (!items.length) {
+    if (!params.get("buynow")) saveCart([]);
+    sendExit("emptied-cart");
+    location.href = "/store/cart.html";
+    return;
+  }
+  const { purchase } = await api(`/api/purchases/${encodeURIComponent(purchaseId)}/items`, { items });
+  data.purchase = { ...purchase, status: "active" };
+  data = await api(`/api/purchases/${encodeURIComponent(purchaseId)}`);
+  if (!params.get("buynow")) saveCart(items.map((i) => ({ ...getCart().find((c) => c.asin === i.asin), ...i })));
   render();
 });
 
-document.getElementById("place").addEventListener("click", async () => {
+async function place() {
   const { order } = await api("/api/orders", { purchaseId, pointsProgram: applied });
   placed = true;
   saveOrder({ id: order.id, customerId: data.customer.id, at: Date.now(), items: data.purchase.items, totalYen: order.totalYen, pointsYen: order.pointsYen, chargedYen: order.chargedYen, recovered: Boolean(order.recoveredBy) });
   if (!params.get("buynow")) clearCart();
   location.href = `/store/thankyou.html?order=${encodeURIComponent(order.id)}`;
-});
+}
+$("place").addEventListener("click", place);
+$("place-bottom").addEventListener("click", place);
 
 function sendExit(how) {
   if (placed || left) return;
   left = true;
   exitCheckout(purchaseId, how);
 }
-document.getElementById("logo-link").addEventListener("click", () => sendExit("navigated-away"));
+for (const id of ["logo-link", "cart-link", "back-cart"]) $(id).addEventListener("click", () => sendExit("navigated-away"));
 window.addEventListener("pagehide", () => sendExit("pagehide"));
 
 demoPanel(`<b>Demo controls</b>
@@ -118,11 +308,11 @@ demoPanel(`<b>Demo controls</b>
   <button id="skip-wait">Skip the wait: count as a drop-off now</button>
   <span class="muted">Leave, then wait 20 s on any store page (or press Skip). ReCart's message shows up as a notification and in the Inbox.</span>
   <span class="muted">Status: <span id="status">active</span></span>`);
-document.getElementById("leave").addEventListener("click", () => {
+$("leave").addEventListener("click", () => {
   sendExit("left-button");
   location.href = "/store/?left=1";
 });
-document.getElementById("skip-wait").addEventListener("click", async () => {
+$("skip-wait").addEventListener("click", async () => {
   await api("/api/demo/abandon-now", { purchaseId });
   left = true;
   location.href = "/store/?left=1";
@@ -134,23 +324,23 @@ try {
   await api("/api/spc/view", { purchaseId });
   data.purchase.status = "active";
   if (params.get("recart")) {
-    const name = data.customer.points.find((pt) => pt.program === applied)?.programName[lang()] || "points";
-    const b = document.getElementById("recart-banner");
-    b.innerHTML = `<b>Welcome back, ${escapeHtml(data.customer.name)}.</b> Your items are ready and your ${escapeHtml(name)} are already applied.`;
+    const pt = data.customer.points.find((x) => x.program === applied);
+    const b = $("recart-banner");
+    b.innerHTML = `<b>Welcome back, ${escapeHtml(data.customer.name)}.</b> Your items are ready and your ${escapeHtml(pt ? pointsName(pt) : "points")} are already applied.`;
     b.classList.remove("hidden");
   }
   render();
   setInterval(async () => {
     if (placed || left) return;
     const { status } = await api("/api/spc/heartbeat", { purchaseId }).catch(() => ({ status: "?" }));
-    const el = document.getElementById("status");
+    const el = $("status");
     if (el) el.textContent = status;
   }, 5000);
 } catch (error) {
-  const box = document.getElementById("error");
+  const box = $("error");
   box.textContent = error.message;
   box.classList.remove("hidden");
-  document.getElementById("place").disabled = true;
+  $("place").disabled = $("place-bottom").disabled = true;
 }
 </script>
   <div class="demo-footer">Hackathon demo · not affiliated with a real store · synthetic data</div>

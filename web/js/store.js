@@ -25,6 +25,21 @@ export function addToCart(asin, quantity = 1) {
   else lines.push({ asin, quantity });
   saveCart(lines);
 }
+export function setQuantity(asin, quantity) {
+  const lines = getCart();
+  const line = lines.find((l) => l.asin === asin);
+  const n = Math.max(0, Math.min(10, quantity));
+  if (line) line.quantity = n;
+  else if (n > 0) lines.push({ asin, quantity: n });
+  saveCart(lines);
+}
+export function cartQuantity(asin) {
+  return getCart().find((l) => l.asin === asin)?.quantity || 0;
+}
+// The yellow "− 1 +" pill. At quantity 1 the minus becomes a bin. Buttons carry data-step and data-id.
+export function qtyStepper(asin, quantity) {
+  return `<span class="qty" data-qty="${asin}"><button type="button" data-step="-1" data-id="${asin}" aria-label="${quantity === 1 ? "Delete" : "Decrease quantity"}">${quantity === 1 ? "🗑" : "−"}</button><span>${quantity}</span><button type="button" data-step="1" data-id="${asin}" aria-label="Increase quantity" ${quantity >= 10 ? "disabled" : ""}>+</button></span>`;
+}
 export function clearCart() {
   saveCart([]);
 }

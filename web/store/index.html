@@ -18,7 +18,7 @@
     <div class="az-grid" id="catalog"></div>
   </main>
 <script type="module">
-import { api, yen, mountHeader, addToCart, productArt, stars, priceHtml, deliveryText, lang, title, demoPanel, escapeHtml } from "/js/store.js";
+import { api, yen, mountHeader, addToCart, setQuantity, cartQuantity, qtyStepper, productArt, stars, priceHtml, deliveryText, lang, title, demoPanel, escapeHtml } from "/js/store.js";
 
 const { me } = await mountHeader();
 const l = lang(me);
@@ -33,6 +33,11 @@ if (term || cat) {
   h.textContent = `${list.length} results for "${term || cat}"`;
   h.classList.remove("hidden");
 }
+function buyHtml(asin) {
+  const n = cartQuantity(asin);
+  return n ? `${qtyStepper(asin, n)}<a class="in-cart" href="/store/cart.html">In cart · Go to cart</a>` : `<button class="az-btn" data-asin="${asin}">Add to cart</button>`;
+}
+const refresh = (asin) => { const box = document.querySelector(`[data-buy="${asin}"]`); if (box) box.innerHTML = buyHtml(asin); };
 const best = me.points.reduce((b, p) => (p.balance > (b?.balance || 0) ? p : b), null);
 
 document.getElementById("catalog").innerHTML = list.map((p) => `
@@ -43,16 +48,16 @@ document.getElementById("catalog").innerHTML = list.map((p) => `
     <div>${priceHtml(p)}</div>
     ${best ? `<div class="pts">Your ${escapeHtml(best.programName[l] || best.programName.en)} can pay ${yen(Math.min(best.balance, p.priceYen))}</div>` : ""}
     <div class="muted">${deliveryText(p)}</div>
-    <button class="az-btn" data-asin="${p.asin}">Add to cart</button>
+    <div class="buy" data-buy="${p.asin}">${buyHtml(p.asin)}</div>
   </div>`).join("") || '<div class="az-box">No results.</div>';
 
 document.getElementById("catalog").addEventListener("click", (e) => {
-  const asin = e.target.dataset.asin;
-  if (!asin) return;
-  addToCart(asin);
-  e.target.textContent = "Added ✓";
-  setTimeout(() => (e.target.textContent = "Add to cart"), 1200);
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.asin) { addToCart(b.dataset.asin); refresh(b.dataset.asin); }
+  else if (b.dataset.step) { setQuantity(b.dataset.id, cartQuantity(b.dataset.id) + Number(b.dataset.step)); refresh(b.dataset.id); }
 });
+window.addEventListener("storage", (e) => { if (e.key === "recart.cart") list.forEach((p) => refresh(p.asin)); });
 
 if (q.get("left")) {
   const n = document.getElementById("notice");
