@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Your Points Accounts (demo)</title>
+  <link rel="stylesheet" href="/css/store.css">
+</head>
+<body class="store">
+  <main class="az-page accounts">
+    <h1 style="font-weight:400;margin:0 0 4px">Your Points Accounts</h1>
+    <p class="muted" style="margin-top:0">Pay with Points: use points from your rewards programs to pay for orders. Demo only: all accounts and balances are made up.</p>
+    <div id="flash" class="az-flash hidden" role="status"></div>
+    <section class="az-box" style="margin-bottom:12px"><h2>Enrolled accounts</h2><div id="enrolled"></div></section>
+    <section class="az-box" style="margin-bottom:12px"><h2>Eligible accounts</h2><p class="muted" style="margin-top:0">Cards in your wallet that can be linked to a points program.</p><div id="eligible"></div></section>
+    <section class="az-box"><h2>Programs available in your region</h2><div id="programs"></div></section>
+  </main>
+<script type="module">
+import { api, yen, mountHeader, escapeHtml } from "/js/store.js";
+
+const { me } = await mountHeader();
+const flash = document.getElementById("flash");
+let view;
+let open = null; // program whose enroll form is open
+
+const chip = (p) => `<span class="chip" style="background:${p.color}">${escapeHtml(p.programName.en.slice(0, 2))}</span>`;
+const OPT_INS = ["email", "sms", "voiceCalls", "alexaNotifications"];
+
+function say(html, warn = false) {
+  flash.innerHTML = html;
+  flash.classList.toggle("warn", warn);
+  flash.classList.toggle("hidden", !html);
+}
+
+function enrollForm(e) {
+  const c = view.consent;
+  return `<form class="enroll-panel" data-form="${e.program}" novalidate>
+    <b>Enroll ${escapeHtml(e.programName.en)} with card ending ${escapeHtml(e.cardTail)}</b>
+    <label>Billing postcode for this card <input type="text" name="postcode" inputmode="numeric" maxlength="8" placeholder="153-0064" autocomplete="off"></label>
+    <label class="check"><input type="checkbox" name="applyByDefault"> Use these points by default at checkout</label>
+    ${OPT_INS.every((k) => c.marketingContact && c[k])
+      ? '<label class="check"><input type="checkbox" checked disabled> You are subscribed to promotional communications.</label>'
+      : '<label class="check"><input type="checkbox" name="promotions"> I agree to receive promotional communications about my points, including reminders about unfinished orders, by email, SMS, phone and Alexa.</label>'}
+    <label class="check"><input type="checkbox" name="acceptTerms"> I agree to the program terms and to sharing this card's details with ${escapeHtml(e.programName.en)} to link my account.</label>
+    <div class="row-btns"><button type="button" class="az-btn white" data-cancel>Cancel</button><button type="submit" class="az-btn">Enroll</button></div>
+  </form>`;
+}
+
+// One box covers every channel.
+function optIns(form) {
+  const yes = Boolean(form.elements.promotions?.checked);
+  return Object.fromEntries(OPT_INS.map((k) => [k, yes]));
+}
+
+function render() {
+  document.getElementById("enrolled").innerHTML = view.enrolled.length
+    ? view.enrolled.map((a) => `<div class="acct">${chip(a)}
+        <div><b>${escapeHtml(a.programName.en)}</b>${a.cardTail ? ` · card ending ${escapeHtml(a.cardTail)}` : ""}<br><span class="muted">${a.balance.toLocaleString("en-US")} points available (${yen(a.balance)})</span></div>
+        <div class="actions">
+          <label class="tog"><input type="checkbox" data-default="${a.program}" ${a.applyByDefault ? "checked" : ""}> Use by default</label>
+          <button class="az-btn white" data-unenroll="${a.program}">Un-enroll</button>
+        </div></div>`).join("")
+    : '<p class="muted">No enrolled accounts.</p>';
+  document.getElementById("eligible").innerHTML = view.eligible.length
+    ? view.eligible.map((e) => `<div class="acct">${chip(e)}
+        <div><b>${escapeHtml(e.programName.en)}</b> · card ending ${escapeHtml(e.cardTail)}<br><span class="muted">Eligible to enroll</span></div>
+        <div class="actions">${open === e.program ? "" : `<button class="az-btn" data-enroll="${e.program}">Enroll</button>`}</div>
+        ${open === e.program ? enrollForm(e) : ""}</div>`).join("")
+    : '<p class="muted">No eligible accounts right now.</p>';
+  const STATUS = { enrolled: "Enrolled", eligible: "Eligible", not_eligible: "No eligible card" };
+  document.getElementById("programs").innerHTML = view.programs.map((p) => `<div class="acct">${chip(p)}<div><b>${escapeHtml(p.programName.en)}</b></div><span class="prog-status ${p.status}">${STATUS[p.status]}</span></div>`).join("");
+}
+
+async function load() {
+  view = await api(`/api/accounts?customerId=${encodeURIComponent(me.id)}`);
+  render();
+}
+
+document.querySelector("main").addEventListener("click", async (e) => {
+  const t = e.target;
+  try {
+    if (t.dataset.enroll) {
+      say("");
+      open = t.dataset.enroll;
+      render();
+    } else if (t.matches("[data-cancel]")) {
+      open = null;
+      render();
+    } else if (t.dataset.unenroll) {
+      const name = view.enrolled.find((a) => a.program === t.dataset.unenroll).programName.en;
+      if (!confirm(`Un-enroll ${name}? You won't be able to pay with these points until you enroll again.`)) return;
+      view = (await api("/api/accounts/unenroll", { customerId: me.id, program: t.dataset.unenroll })).accounts;
+      say(`${escapeHtml(name)} un-enrolled.`);
+      render();
+    }
+  } catch (error) {
+    say(escapeHtml(error.message), true);
+  }
+});
+
+document.querySelector("main").addEventListener("change", async (e) => {
+  const t = e.target;
+  try {
+    if (t.dataset.default) {
+      view = (await api("/api/accounts/default", { customerId: me.id, program: t.dataset.default, on: t.checked })).accounts;
+      render();
+    }
+  } catch (error) {
+    say(escapeHtml(error.message), true);
+  }
+});
+
+document.querySelector("main").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const form = e.target;
+  try {
+    const { accounts } = await api("/api/accounts/enroll", {
+      customerId: me.id,
+      program: form.dataset.form,
+      postcode: form.elements.postcode.value,
+      acceptTerms: form.elements.acceptTerms.checked,
+      applyByDefault: form.elements.applyByDefault.checked,
+      optIns: optIns(form),
+    });
+    const name = accounts.enrolled.find((a) => a.program === form.dataset.form).programName.en;
+    view = accounts;
+    open = null;
+    const option = document.querySelector(`#customer option[value="${me.id}"]`);
+    if (option && accounts.consent.marketingContact) option.textContent = me.name;
+    render();
+    say(`<b>✓ ${escapeHtml(name)} enrolled.</b> You can now pay with these points at checkout.${form.elements.promotions?.checked ? " You are now subscribed to promotional communications." : ""}`);
+  } catch (error) {
+    say(escapeHtml(error.message), true);
+  }
+});
+
+load();
+</script>
+  <div class="demo-footer">Hackathon demo · not affiliated with a real store · synthetic data</div>
+</body>
+</html>

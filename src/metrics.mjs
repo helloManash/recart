@@ -8,7 +8,7 @@ function emptyFunnel() {
     skipped: 0,
     skippedByReason: {},
     contacted: 0,
-    byChannel: { voice: 0, alexa: 0, sms: 0, push: 0 },
+    byChannel: { voice: 0, alexa: 0, sms: 0, email: 0, push: 0 },
     engaged: 0,
     accepted: 0,
     linksSent: 0,

@@ -28,6 +28,7 @@ function permittedChannels(customer) {
   if (customer.consent.alexaNotifications && customer.hasAlexaDevice) permitted.push("alexa");
   if (customer.consent.voiceCalls) permitted.push("voice"); // voice only with explicit opt-in
   if (customer.consent.sms) permitted.push("sms");
+  if (customer.consent.email) permitted.push("email");
   return permitted;
 }
 
@@ -54,8 +55,12 @@ export function decideContact({ customer, purchase, contactsForCustomer = [], co
   const permitted = permittedChannels(customer);
   if (permitted.length === 0) return { contact: false, reason: SKIP_REASONS.noChannel, offer };
   const channel = permitted.includes(customer.preferredChannel) ? customer.preferredChannel : permitted[0];
-  // The link itself always arrives as a message: SMS if allowed, otherwise the Alexa app, otherwise an
+  // The link itself always arrives as a message: SMS if allowed, then email, then the Alexa app, otherwise an
   // Amazon app push notification (transactional to the customer's own cart).
-  const linkChannel = customer.consent.sms ? "sms" : permitted.includes("alexa") ? "alexa" : "push";
+  // A reminder sent as a text or an email carries the link itself.
+  const linkChannel =
+    channel === "sms" || channel === "email"
+      ? channel
+      : customer.consent.sms ? "sms" : customer.consent.email ? "email" : permitted.includes("alexa") ? "alexa" : "push";
   return { contact: true, channel, linkChannel, permitted, offer };
 }

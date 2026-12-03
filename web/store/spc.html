@@ -437,6 +437,7 @@ $("skip-wait").addEventListener("click", async () => {
 try {
   programs = (await api("/api/catalog")).programs;
   data = await api(`/api/purchases/${encodeURIComponent(purchaseId)}`);
+  if (!params.has("apply")) applied = data.customer?.points.find((pt) => pt.applyByDefault)?.program || applied;
   if (data.purchase.status === "placed") throw new Error("This order has already been placed.");
   await api("/api/spc/view", { purchaseId });
   data.purchase.status = "active";

@@ -128,6 +128,7 @@ export async function mountHeader({ customers: given } = {}) {
       <label class="az-account"><span>Hello, ${escapeHtml(me.name)}</span>
         <select id="customer" aria-label="Demo customer">${customers.map((c) => `<option value="${c.id}">${escapeHtml(c.name)}${c.consent.marketingContact ? "" : " (no consent)"}</option>`).join("")}</select>
       </label>
+      <a class="az-orders" href="/store/points.html"><span>Your</span><b>Points accounts</b></a>
       <a class="az-orders" href="/store/orders.html"><span>Returns</span><b>&amp; Orders</b></a>
       <a class="az-orders az-inbox" href="/store/inbox.html" id="inbox-link"><span>Messages <i id="inbox-count" class="hidden">0</i></span><b>Inbox</b></a>
       <a class="az-cart" href="/store/cart.html"><span id="cart-count">0</span><b>Cart</b></a>
@@ -165,7 +166,7 @@ export function markSeen(links) {
 export async function getMessages(customerId) {
   const { contacts } = await api(`/api/contacts?customerId=${encodeURIComponent(customerId)}`);
   return contacts
-    .flatMap((c) => c.messages.map((m) => ({ ...m, contactId: c.id, status: c.status, reason: c.reason })))
+    .flatMap((c) => c.messages.map((m) => ({ ...m, contactId: c.id, status: c.status, reason: c.reason, plannedChannel: c.plannedChannel, plannedLinkChannel: c.plannedLinkChannel })))
     .sort((a, b) => b.at - a.at);
 }
 

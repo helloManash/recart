@@ -8,7 +8,8 @@ import { Orchestrator } from "./lib/orchestrator.mjs";
 import { ReCartAgent } from "./lib/agent.mjs";
 import { computeMetrics } from "./lib/metrics.mjs";
 import { simulateBatch, DEFAULT_ASSUMPTIONS } from "./lib/simulator.mjs";
-import { CATALOG, CUSTOMERS, PROGRAMS, findCustomer, clearSimulatedCustomers } from "./lib/fixtures.mjs";
+import { CATALOG, CUSTOMERS, PROGRAMS, findCustomer, clearSimulatedCustomers, setAccountChanges, allAccountChanges, clearAccountChanges } from "./lib/fixtures.mjs";
+import { accountsView, enrollAccount, unenrollAccount, setApplyByDefault, previewEnrollment } from "./lib/enrollment.mjs";
 import { priceCart, bestPointsOffer, usableYen } from "./lib/points.mjs";
 
 export const WEB_CONFIG = Object.freeze({
@@ -59,6 +60,32 @@ export function createLocalApi({ storage, locks = null, now = () => Date.now(), 
   });
   orchestrator = new Orchestrator({ state, config, agent, detector });
 
+  // Points-account changes (enroll, un-enroll, default, opt-ins) are kept per customer under their own key.
+  const ACCOUNTS_KEY = "recart.accounts.v1";
+  function loadAccounts() {
+    clearAccountChanges();
+    let saved = {};
+    try {
+      saved = JSON.parse(storage.getItem(ACCOUNTS_KEY) || "{}") || {};
+    } catch {
+      saved = {};
+    }
+    for (const [id, changes] of Object.entries(saved)) setAccountChanges(id, changes);
+  }
+  function changeAccounts(customerId, change) {
+    const customer = findCustomer(customerId);
+    if (!customer) throw fail(400, "Unknown customer");
+    const before = allAccountChanges()[customerId] || {};
+    setAccountChanges(customerId, { ...before, ...change(customer) });
+    storage.setItem(ACCOUNTS_KEY, JSON.stringify(allAccountChanges()));
+    return findCustomer(customerId);
+  }
+  function customerOrFail(id) {
+    const customer = findCustomer(id);
+    if (!customer) throw fail(400, "Unknown customer");
+    return customer;
+  }
+
   function flush() {
     state.save();
     const events = state.outbox;
@@ -69,6 +96,7 @@ export function createLocalApi({ storage, locks = null, now = () => Date.now(), 
   // Load, change, save, broadcast. Held under a lock so tabs take turns.
   async function transact(fn) {
     const run = async () => {
+      loadAccounts();
       state.load();
       state.outbox = [];
       try {
@@ -85,6 +113,7 @@ export function createLocalApi({ storage, locks = null, now = () => Date.now(), 
 
   // For pagehide: there may be no time for an async lock, so write straight away.
   function exitSync(purchaseId, how) {
+    loadAccounts();
     state.load();
     state.outbox = [];
     detector.exit(purchaseId, how);
@@ -103,7 +132,31 @@ export function createLocalApi({ storage, locks = null, now = () => Date.now(), 
     static: true,
   }));
   route("GET", "/api/catalog", () => ({ products: CATALOG, programs: PROGRAMS }));
-  route("GET", "/api/customers", () => ({ customers: CUSTOMERS.map((c) => customerView(c)) }));
+  route("GET", "/api/customers", () => ({ customers: CUSTOMERS.map((c) => customerView(findCustomer(c.id))) }));
+
+  // Points accounts page.
+  route("GET", "/api/accounts", (_b, _m, url) => accountsView(customerOrFail(url.searchParams.get("customerId"))));
+  // Preview: the shopper as they would be after this enrollment, checked with the real contact rules.
+  // It validates only the opt-ins, so it can update while the form is still being filled in.
+  route("POST", "/api/accounts/enroll/preview", ({ customerId, program, optIns }) => {
+    const customer = customerOrFail(customerId);
+    const eligible = (customer.eligible || []).find((e) => e.program === program);
+    if (!eligible) throw fail(400, "This account isn't eligible to enroll");
+    const after = { ...customer, ...enrollAccount(customer, { program, postcode: "000-0000", acceptTerms: true, optIns }) };
+    return { preview: previewEnrollment(after, { config, now: now() }) };
+  });
+  route("POST", "/api/accounts/enroll", (body) => {
+    const customer = changeAccounts(body.customerId, (c) => enrollAccount(c, body));
+    const preview = previewEnrollment(customer, { config, now: now() });
+    state.emit("account.enrolled", { customerId: customer.id, customerName: customer.name, program: body.program, willContact: preview.willContact, channel: preview.channel, reason: preview.reason });
+    return { accounts: accountsView(customer), preview };
+  });
+  route("POST", "/api/accounts/unenroll", ({ customerId, program }) => {
+    const customer = changeAccounts(customerId, (c) => unenrollAccount(c, program));
+    state.emit("account.unenrolled", { customerId, program });
+    return { accounts: accountsView(customer) };
+  });
+  route("POST", "/api/accounts/default", ({ customerId, program, on }) => ({ accounts: accountsView(changeAccounts(customerId, (c) => setApplyByDefault(c, program, on))) }));
 
   route("POST", "/api/cart/checkout", (body) => {
     const customer = findCustomer(body.customerId);
@@ -166,6 +219,8 @@ export function createLocalApi({ storage, locks = null, now = () => Date.now(), 
 
   route("POST", "/api/demo/reset", () => {
     clearSimulatedCustomers();
+    clearAccountChanges();
+    storage.removeItem?.(ACCOUNTS_KEY);
     state.reset();
     return { ok: true };
   });

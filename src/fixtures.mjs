@@ -38,9 +38,9 @@ export const CUSTOMERS = Object.freeze([
     preferredChannel: "voice",
     consent: { marketingContact: true, voiceCalls: true, alexaNotifications: true, sms: true },
     points: [
-      { program: "VPoints", balance: 1200, applyByDefault: false },
-      { program: "RecruitPoints", balance: 800, applyByDefault: false, expiresInDays: 10 },
-      { program: "DocomoPoints", balance: 500, applyByDefault: false },
+      { program: "VPoints", balance: 1200, applyByDefault: false, cardTail: "1004" },
+      { program: "RecruitPoints", balance: 800, applyByDefault: false, expiresInDays: 10, cardTail: "3317" },
+      { program: "DocomoPoints", balance: 500, applyByDefault: false, cardTail: "4821" },
     ],
   },
   {
@@ -53,9 +53,10 @@ export const CUSTOMERS = Object.freeze([
     preferredChannel: "alexa",
     consent: { marketingContact: true, voiceCalls: false, alexaNotifications: true, sms: true },
     points: [
-      { program: "RecruitPoints", balance: 3500, applyByDefault: false },
-      { program: "DocomoPoints", balance: 640, applyByDefault: false },
+      { program: "RecruitPoints", balance: 3500, applyByDefault: false, cardTail: "2290" },
+      { program: "DocomoPoints", balance: 640, applyByDefault: false, cardTail: "5512" },
     ],
+    eligible: [{ program: "VPoints", balance: 800, cardTail: "7710" }],
   },
   {
     id: "demo-priya",
@@ -66,7 +67,8 @@ export const CUSTOMERS = Object.freeze([
     hasAlexaDevice: false,
     preferredChannel: "voice",
     consent: { marketingContact: true, voiceCalls: true, alexaNotifications: false, sms: true },
-    points: [{ program: "DocomoPoints", balance: 5200, applyByDefault: false }],
+    points: [{ program: "DocomoPoints", balance: 5200, applyByDefault: false, cardTail: "6031" }],
+    eligible: [{ program: "RecruitPoints", balance: 1500, cardTail: "3058" }],
   },
   {
     id: "demo-kenji",
@@ -77,7 +79,8 @@ export const CUSTOMERS = Object.freeze([
     hasAlexaDevice: false,
     preferredChannel: "sms",
     consent: { marketingContact: false, voiceCalls: false, alexaNotifications: false, sms: false },
-    points: [{ program: "VPoints", balance: 9000, applyByDefault: false }],
+    points: [{ program: "VPoints", balance: 9000, applyByDefault: false, cardTail: "8846" }],
+    eligible: [{ program: "DocomoPoints", balance: 4100, cardTail: "9264" }],
   },
 ]);
 
@@ -93,8 +96,26 @@ export function clearSimulatedCustomers() {
   simulatedCustomers.clear();
 }
 
+// Changes a shopper made on the points accounts page (enroll, un-enroll, default, contact opt-ins), by customer id.
+// The static site keeps them in localStorage and loads them here.
+const accountChanges = new Map();
+
+export function setAccountChanges(id, changes) {
+  accountChanges.set(id, changes);
+}
+
+export function allAccountChanges() {
+  return Object.fromEntries(accountChanges);
+}
+
+export function clearAccountChanges() {
+  accountChanges.clear();
+}
+
 export function findCustomer(id) {
-  return CUSTOMERS.find((c) => c.id === id) || simulatedCustomers.get(id);
+  const base = CUSTOMERS.find((c) => c.id === id) || simulatedCustomers.get(id);
+  const changes = base && accountChanges.get(id);
+  return changes ? { ...base, ...changes } : base;
 }
 
 export function findProduct(asin) {

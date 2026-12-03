@@ -244,3 +244,25 @@ body.store.spc-page { background: #fff; }
 .pts-amount input { width: 90px; border: 1px solid #888c8c; border-radius: 4px; padding: 5px 8px; font-size: 14px; }
 #pay-points.flash { animation: glow-box 1.2s ease-out; border-radius: 8px; }
 @keyframes glow-box { 0%, 30% { box-shadow: 0 0 0 3px #007185aa; } 100% { box-shadow: 0 0 0 3px #00718500; } }
+/* Points accounts page */
+.accounts { max-width: 900px; }
+.accounts h2 { font-size: 20px; font-weight: 400; margin: 0 0 10px; }
+.acct { display: grid; grid-template-columns: 48px 1fr auto; gap: 12px; align-items: center; border-top: 1px solid #e7e7e7; padding: 12px 0; }
+.acct:first-of-type { border-top: 0; }
+.acct .actions { display: flex; gap: 8px; align-items: center; }
+.acct .actions .az-btn { width: auto; padding: 6px 14px; }
+.acct .tog { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.enroll-panel { grid-column: 1 / -1; border: 1px solid #d5d9d9; border-radius: 8px; padding: 12px 16px; background: #fafafa; }
+.enroll-panel label { display: block; margin: 8px 0; }
+.enroll-panel input[type="text"] { display: block; margin-top: 4px; padding: 7px 8px; border: 1px solid #888c8c; border-radius: 4px; font-size: 14px; width: 180px; }
+.enroll-panel .check { display: flex; align-items: center; gap: 8px; }
+.enroll-panel .check input { width: 18px; height: 18px; accent-color: #007185; }
+.enroll-panel fieldset { border: 1px solid #d5d9d9; border-radius: 8px; padding: 4px 14px 8px; margin: 10px 0; background: #fff; }
+.enroll-panel .row-btns { display: flex; gap: 8px; justify-content: flex-end; }
+.enroll-panel .row-btns .az-btn { width: auto; min-width: 110px; }
+.verdict { border-radius: 8px; padding: 10px 12px; border: 2px solid; margin: 8px 0; }
+.verdict.yes { border-color: #067d62; background: #effaf6; color: #067d62; }
+.verdict.no { border-color: #c45500; background: #fff6ee; color: #8a3b00; }
+.prog-status { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: #eee; }
+.prog-status.enrolled { background: #e3f4ee; color: #067d62; }
+.prog-status.eligible { background: #fff4d6; color: #8a5a00; }

@@ -24,6 +24,7 @@ const REASONS = [
   ["delivery", "Delivery date"],
   ["other", "Something else"],
 ];
+const VIA = { email: "email", sms: "SMS", voice: "phone call", alexa: "Alexa", push: "app notification" };
 const STATUS = { link_sent: "", clicked: "Link opened", recovered: "Order placed ✓", declined: "You said not now" };
 
 async function render() {
@@ -33,7 +34,7 @@ async function render() {
     ? messages.map((m) => {
         const done = m.status === "recovered" || m.status === "declined";
         return `<div class="inbox-msg ${seenBefore.has(m.link) ? "" : "unread"}" data-contact="${escapeHtml(m.contactId)}">
-          <div class="meta"><span>✉ ReCart</span><span>${new Date(m.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span></div>
+          <div class="meta"><span>✉ ReCart${m.plannedChannel ? ` <span class="muted">· would arrive by ${VIA[m.plannedChannel] || m.plannedChannel}${m.plannedLinkChannel && m.plannedLinkChannel !== m.plannedChannel ? `, link by ${VIA[m.plannedLinkChannel] || m.plannedLinkChannel}` : ""}</span>` : ""}</span><span>${new Date(m.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</span></div>
           <p style="margin:6px 0">${messageBody(m)}</p>
           ${m.text_en ? `<p class="muted" style="margin:0 0 8px">${messageBody({ ...m, text: m.text_en })}</p>` : ""}
           <div style="display:flex;gap:12px;align-items:center">

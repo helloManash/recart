@@ -71,7 +71,10 @@ export class Orchestrator {
     }
 
     if (this.config.inAppMessages) {
-      // Static demo: no calls or texts. The reminder arrives as an in-page message with the link.
+      // Static demo: no calls or texts. The reminder arrives as an in-page message with the link;
+      // the channel the rules chose is kept so the inbox can show how it would really arrive.
+      contact.plannedChannel = decision.channel;
+      contact.plannedLinkChannel = decision.linkChannel;
       contact.channel = "push";
       contact.linkChannel = "push";
       this.state.emit("recart.planning", { contactId: contact.id, customerId: customer.id, channel: contact.channel, offer: contact.offer });
