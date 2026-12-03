@@ -15,7 +15,7 @@ function showError(msg) {
 $("step-email").addEventListener("submit", (ev) => {
   ev.preventDefault();
   const email = $("email").value.trim();
-  const bad = !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
+  const bad = email.includes("@") ? !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) : !/^\+?[\d\s\-()]{10,18}$/.test(email);
   $("email-err").classList.toggle("show", bad);
   if (bad) return $("email").focus();
   $("err").classList.remove("show");
@@ -45,7 +45,10 @@ $("step-password").addEventListener("submit", async (ev) => {
     const r = await fetch("/api/auth/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password }), credentials: "same-origin" });
     const data = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(data.error || "Sign-in failed. Try again.");
-    if (CUSTOMERS[email.toLowerCase()]) localStorage.setItem("recart.customerId", CUSTOMERS[email.toLowerCase()]);
+    // Each test account is one demo customer, and its mobile number is the number ReCart calls.
+    const who = (data.user?.email || "").toLowerCase();
+    if (CUSTOMERS[who]) localStorage.setItem("recart.customerId", CUSTOMERS[who]);
+    if (data.user?.phone) localStorage.setItem("recart.phone", data.user.phone);
     location.replace(next.startsWith("/") && !next.startsWith("//") ? next : "/store/");
   } catch (error) {
     $("password").value = "";

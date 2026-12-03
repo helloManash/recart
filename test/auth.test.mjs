@@ -71,3 +71,12 @@ test("next= only allows paths on this site", () => {
   assert.equal(safeNext("/store/spc.html?p=1"), "/store/spc.html?p=1");
   for (const bad of ["https://evil.example", "//evil.example", "/\\evil.example", "javascript:alert(1)", ""]) assert.equal(safeNext(bad), "/store/");
 });
+
+test("sign in with an email or a mobile number", async () => {
+  const { normaliseLogin } = await import("../api/_lib/auth.js");
+  assert.equal(normaliseLogin(" Hanako@Example.com "), "hanako@example.com");
+  assert.equal(normaliseLogin("+91 86389 88338"), "+918638988338");
+  assert.equal(normaliseLogin("8638988338"), "+918638988338");
+  assert.equal(normaliseLogin("090-0000-0003"), "+819000000003");
+  for (const bad of ["", "hanako", "12345", "+0123456789", "a@b", "1234567890123456789"]) assert.equal(normaliseLogin(bad), "", bad);
+});

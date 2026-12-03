@@ -40,8 +40,8 @@ Vercel environment variables: `QUEUE_URL`, `ALLOWED_PHONES` (comma-separated E.1
 
 Every page and API needs a signed-in tester. Amazon Cognito holds the users and checks passwords; this code never stores or checks a password.
 
-- User pool `ap-south-1_u7NfYw5IV` (team account, ap-south-1), app client `recart-web` (no secret), group `recart-testers`. No self sign-up.
-- Users: hanako@, taro@, priya@example.com. Passwords are not in the repo; ask manasdb.
+- User pool `ap-south-1_slkoo2zRm` (team account, ap-south-1), app client `recart-web` (no secret), group `recart-testers`. No self sign-up.
+- Users: hanako@, taro@, priya@example.com. Sign in with the email or the mobile number on the account (e.g. `8638988338`, `+91 86389 88338`, `090-0000-0003`). That number also becomes the number ReCart calls. Passwords are not in the repo; ask manasdb.
 - `middleware.js` checks the Cognito ID token (cookie `recart_id`, HttpOnly, 1 hour) on every request. Pages without one go to `/signin.html`; APIs return 401. Every API handler checks again (`withAuth` in `api/_lib/auth.js`).
 - The token must be signed by the pool, for our client, not expired, and in the `recart-testers` group. If the `COGNITO_*` env vars are missing, everything is locked.
 - `/api/auth/login`, `/api/auth/refresh` (1-day refresh cookie on `/api/auth` only), `/api/auth/logout` (revokes the refresh token), `/api/auth/me`.

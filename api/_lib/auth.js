@@ -62,7 +62,7 @@ export async function verifyIdToken(token, now = Date.now()) {
     if (typeof c.iat === "number" && c.iat > t + 300) return null;
     const groups = Array.isArray(c["cognito:groups"]) ? c["cognito:groups"] : [];
     if (!groups.includes(cfg.group)) return null; // signed in is not enough: must be one of the testers
-    return { sub: c.sub, email: c.email, name: c.name || c.email, groups };
+    return { sub: c.sub, email: c.email, phone: c.phone_number || null, name: c.name || c.email, groups };
   } catch {
     return null;
   }
@@ -79,6 +79,18 @@ export function parseCookies(header = "") {
 
 export function cookie(name, value, { maxAge, path = "/", sameSite = "Lax" } = {}) {
   return `${name}=${encodeURIComponent(value)}; Path=${path}; HttpOnly; Secure; SameSite=${sameSite}; Max-Age=${maxAge}`;
+}
+
+// Sign in with an email or a mobile number. Numbers become E.164: "+..." as typed,
+// 10 digits = India (+91), 11 digits starting with 0 = Japan (+81). Returns "" if it is neither.
+export function normaliseLogin(input) {
+  const s = String(input || "").trim();
+  if (s.includes("@")) return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(s) && s.length <= 120 ? s.toLowerCase() : "";
+  const digits = s.replace(/[\s\-().]/g, "");
+  if (/^\+[1-9]\d{7,14}$/.test(digits)) return digits;
+  if (/^[6-9]\d{9}$/.test(digits)) return `+91${digits}`;
+  if (/^0\d{10}$/.test(digits)) return `+81${digits.slice(1)}`;
+  return "";
 }
 
 // Only same-site relative paths, so ?next= can't send people to another site.
