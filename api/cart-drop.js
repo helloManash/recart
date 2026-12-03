@@ -1,11 +1,28 @@
 // POST /api/cart-drop: the shopper left checkout without ordering. Builds a CART_DROP event,
 // stores it, and sends it to the voice queue (QUEUE_URL). Sends at most once per session.
 import { randomUUID } from "node:crypto";
-import { putJson, getJson, pushEvent, readBody, cleanSession, json, sameOrigin, dbConnected } from "./_lib/store.js";
+import { putJson, getJson, pushEvent, readBody, cleanSession, json, sameOrigin, dbConnected, incr, decr, getNumber, eventLimits, maskPhone } from "./_lib/store.js";
 
 const QUEUE_URL = process.env.QUEUE_URL || "https://voice-automation-workflow-1732046ca1be2525.v0.build/api/queue";
 // Only these numbers are ever sent to the voice queue, so nobody can use the site to call strangers.
 const ALLOWED = (process.env.ALLOWED_PHONES || "").split(",").map((s) => s.trim()).filter(Boolean);
+
+// The customer is the phone number we would call. Takes one of their MAX_EVENTS_PER_CUSTOMER slots;
+// false when they have none left. Without a database there is nothing to count against, so it allows.
+async function reserveSlot(phone) {
+  const { maxEventsPerCustomer, windowHours } = eventLimits();
+  if (!dbConnected) return true;
+  const n = await incr(`limit:${phone}`, Math.round(windowHours * 3600));
+  if (n > maxEventsPerCustomer) {
+    await decr(`limit:${phone}`);
+    return false;
+  }
+  return true;
+}
+async function currentCount(phone) {
+  if (!dbConnected) return null;
+  return getNumber(`limit:${phone}`);
+}
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return json(res, 405, { error: "POST only" });
@@ -33,18 +50,23 @@ export default async function handler(req, res) {
     let delivery;
     if (!event.customer.phoneNumber) delivery = { sent: false, reason: "no phone number on the session" };
     else if (!ALLOWED.includes(event.customer.phoneNumber)) delivery = { sent: false, reason: "phone number not in ALLOWED_PHONES" };
-    else {
+    else if (!(await reserveSlot(event.customer.phoneNumber))) {
+      const { maxEventsPerCustomer, windowHours } = eventLimits();
+      delivery = { sent: false, reason: `limit reached: ${maxEventsPerCustomer} events per customer${windowHours ? ` per ${windowHours} h` : ""}` };
+    } else {
       try {
         const r = await fetch(QUEUE_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(event), signal: AbortSignal.timeout(10000) });
         delivery = { sent: r.ok, status: r.status, response: (await r.text()).slice(0, 300) };
       } catch (error) {
         delivery = { sent: false, reason: String(error.message).slice(0, 200) };
       }
+      if (!delivery.sent) await decr(`limit:${event.customer.phoneNumber}`); // failed sends don't use up the limit
+      delivery.count = await currentCount(event.customer.phoneNumber);
     }
 
     await putJson(`session:${sessionId}`, { ...s, status: "dropped", droppedAt: event.occurredAt, dropEventId: event.eventId, updatedAt: event.occurredAt });
     await pushEvent({ ...event, delivery });
-    const masked = { ...event, customer: { ...event.customer, phoneNumber: event.customer.phoneNumber ? event.customer.phoneNumber.slice(0, 4) + "…" + event.customer.phoneNumber.slice(-2) : "" } };
+    const masked = { ...event, customer: { ...event.customer, phoneNumber: maskPhone(event.customer.phoneNumber) } };
     return json(res, 200, { ok: true, stored: dbConnected, event: masked, delivery });
   } catch (error) {
     return json(res, 500, { error: String(error.message).slice(0, 200) });

@@ -30,6 +30,35 @@ export async function recentEvents(n = 50) {
   return list.map((s) => JSON.parse(s));
 }
 
+// Counter with an optional expiry (seconds; 0 = never expires). Returns the new value, or null without a DB.
+export async function incr(key, ttlSeconds = 0) {
+  const n = await redis("INCR", key);
+  if (n === 1 && ttlSeconds > 0) await redis("EXPIRE", key, ttlSeconds);
+  return n;
+}
+export async function decr(key) {
+  return redis("DECR", key);
+}
+export async function getNumber(key) {
+  return Number((await redis("GET", key)) || 0);
+}
+export async function pushList(key, value, keep = 50) {
+  await redis("LPUSH", key, JSON.stringify(value));
+  await redis("LTRIM", key, 0, keep - 1);
+  await redis("EXPIRE", key, 86400);
+}
+export async function readList(key, n = 50) {
+  return ((await redis("LRANGE", key, 0, n - 1)) || []).map((s) => JSON.parse(s));
+}
+
+// Limits for CART_DROP events, from Vercel environment variables.
+export function eventLimits() {
+  const max = Number.parseInt(process.env.MAX_EVENTS_PER_CUSTOMER ?? "4", 10);
+  const hours = Number.parseFloat(process.env.EVENT_LIMIT_WINDOW_HOURS ?? "0");
+  return { maxEventsPerCustomer: Number.isFinite(max) && max >= 0 ? max : 4, windowHours: Number.isFinite(hours) && hours > 0 ? hours : 0 };
+}
+export const maskPhone = (p) => (p ? p.slice(0, 4) + "…" + p.slice(-2) : "");
+
 export async function readBody(req) {
   if (req.body && typeof req.body === "object") return req.body;
   if (typeof req.body === "string") return JSON.parse(req.body || "{}");
