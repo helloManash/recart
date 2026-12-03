@@ -208,7 +208,8 @@ function pointsName(pt) {
   const name = pt.programName?.en || pt.name?.en || "Points";
   return name.endsWith("s") ? name : `${name}s`;
 }
-let appliedPts = null; // points the customer chose to use; null = as many as possible
+// points the customer chose to use; null = as many as possible. ?pts= comes from /cart/resume (the stored recommendation).
+let appliedPts = /^\d{1,7}$/.test(params.get("pts") || "") ? Number(params.get("pts")) : null;
 const maxPts = (pt) => Math.min(pt.balance, data.purchase.pricing.totalYen);
 const usePts = (pt) => Math.min(maxPts(pt), appliedPts == null ? Infinity : appliedPts);
 

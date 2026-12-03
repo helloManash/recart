@@ -131,7 +131,10 @@ async function handler(req, res) {
       delivery.count = await currentCount(event.customer.phoneNumber);
     }
 
-    await putJson(`session:${sessionId}`, { ...s, status: "dropped", droppedAt: event.occurredAt, dropEventId: event.eventId, updatedAt: event.occurredAt });
+    // eventId + the recommended points are what /cart/resume uses when the customer opens the SMS link.
+    const m = event.suggestedPaymentMethod;
+    const recommended = m ? { pointsProgramName: m.pointsProgramName, pointsAvailable: m.pointsAvailable, pointsValue: m.pointsValue, pointsToUse: m.pointsToUse ?? null } : null;
+    await putJson(`session:${sessionId}`, { ...s, status: "dropped", droppedAt: event.occurredAt, dropEventId: event.eventId, eventId: event.eventId, linkOpenedAt: null, suggestion: recommended, updatedAt: event.occurredAt });
     await pushEvent({ ...event, delivery, requestedBy: req.user?.email || null });
     const masked = { ...event, customer: { ...event.customer, phoneNumber: maskPhone(event.customer.phoneNumber) } };
     return json(res, 200, { ok: true, stored: dbConnected, event: masked, delivery });

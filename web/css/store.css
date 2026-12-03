@@ -367,3 +367,12 @@ body.wiz-open { overflow: hidden; }
 .coin-burst.big i { width: 24px; height: 24px; left: -12px; top: -12px; font-size: 9px; line-height: 24px; }
 @media (max-width: 600px) { .wiz-backdrop { place-items: end center; padding: 0; } .wiz { width: 100%; border-radius: 16px 16px 0 0; max-height: 92vh; } @keyframes wiz-up { from { transform: translateY(100%); } to { transform: none; } } }
 @media (prefers-reduced-motion: reduce) { .big-tick circle, .big-tick path { stroke-dashoffset: 0; } }
+
+/* /cart/resume: saved cart with points applied */
+.resume h1, .resume-bad h1 { font-size: 22px; font-weight: 400; margin: 0 0 8px; }
+.resume-items { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 14px; }
+.resume-items td { padding: 8px 4px; border-bottom: 1px solid #e7e7e7; }
+.resume-items .r, .resume-sum b { text-align: right; }
+.resume-sum div { display: flex; justify-content: space-between; padding: 4px 0; font-size: 14px; }
+.resume-pts { color: #b12704; }
+.resume-left { border-top: 1px solid #d5d9d9; margin-top: 6px; padding-top: 8px !important; font-size: 18px !important; color: #b12704; font-weight: 700; }

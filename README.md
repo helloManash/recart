@@ -66,3 +66,12 @@ Everything below needs you to be signed in, except where it says otherwise. Secr
 **Deploy.** `~/bin/ship-recart "message"` runs the tests, pushes to main, and GitHub Actions deploys to production. A preview build: `VERCEL_TOKEN=… VERCEL_TARGET=preview node scripts/vercel-deploy.mjs`.
 
 **After the hackathon.** Delete both Cognito pools (`ap-south-1_slkoo2zRm` and the unused `ap-south-1_u7NfYw5IV`), and rotate the Vercel token, Upstash tokens, `QUEUE_API_SECRET`, ElevenLabs and Twilio keys.
+
+## Resume link (/cart/resume)
+
+After a "yes" on the call, the queue backend texts the customer a link: `/cart/resume?sessionId=…&eventId=…&exp=…&sig=…`, where `sig` is the hex HMAC-SHA256 of `${sessionId}.${eventId}.${exp}` with `DISCOUNT_LINK_SECRET`.
+
+- `DISCOUNT_LINK_SECRET` (Vercel env, encrypted, Production + Preview) must be the same value as in the queue backend. Without it every link shows "not valid".
+- `api/resume.js` (via the `vercel.json` rewrite) checks the link (`api/_lib/resume-link.js`), loads `session:<sessionId>`, requires its stored `eventId` to match, sets `linkOpenedAt` on first open, and shows the cart with the stored recommendation applied. Amounts never come from the URL. Every failure shows the same "This link has expired or is not valid" page with no cart data.
+- Checkout opens the normal SPC with that program selected and its amount applied (`spc.html?purchase=…&apply=<program>&pts=<yen>`).
+- The customer signs in first, like any page here. The page sends no referrer, isn't indexed or cached, never shows the phone number, and the URL is never logged.

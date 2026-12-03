@@ -29,5 +29,11 @@
         }
       ]
     }
+  ],
+  "rewrites": [
+    {
+      "source": "/cart/resume",
+      "destination": "/api/resume"
+    }
   ]
 }
