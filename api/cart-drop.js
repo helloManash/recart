@@ -78,7 +78,7 @@ async function reserveSlot(phone) {
   const { maxEventsPerCustomer, windowHours } = eventLimits();
   if (!dbConnected) return true;
   const n = await incr(`limit:${phone}`, Math.round(windowHours * 3600));
-  if (n > maxEventsPerCustomer) {
+  if (maxEventsPerCustomer > 0 && n > maxEventsPerCustomer) { // 0 = no limit (still counted, for /api/events)
     await decr(`limit:${phone}`);
     return false;
   }

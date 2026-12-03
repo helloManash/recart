@@ -27,7 +27,7 @@ Every push to `main` runs the tests and deploys to Vercel (`.github/workflows/de
 - `GET /api/events`: the latest events, whether the queue accepted them, and the per-customer limit.
 - `GET|POST /api/test-queue`: a stand-in queue for testing.
 
-Vercel environment variables: `QUEUE_URL`, `ALLOWED_PHONES` (comma-separated E.164 numbers that may be sent to the queue), `MAX_EVENTS_PER_CUSTOMER` (default 4), `EVENT_LIMIT_WINDOW_HOURS` (0 = no reset), and the Upstash ones (`KV_REST_API_URL`, `KV_REST_API_TOKEN`), which Vercel adds when the database is connected.
+Vercel environment variables: `QUEUE_URL`, `ALLOWED_PHONES` (comma-separated E.164 numbers that may be sent to the queue), `MAX_EVENTS_PER_CUSTOMER` (default 4, 0 = no limit), `EVENT_LIMIT_WINDOW_HOURS` (0 = no reset), and the Upstash ones (`KV_REST_API_URL`, `KV_REST_API_TOKEN`), which Vercel adds when the database is connected.
 
 ## Working on it together
 
@@ -59,7 +59,7 @@ Everything below needs you to be signed in, except where it says otherwise. Secr
 
 **Who can be called.** Calls go to the signed-in tester's number from Your Account (`/store/account.html`), or the mobile number on their sign-in account if they haven't saved one; the server picks it, not the page. A number saved on Your Account is callable. Any other number must be in the `ALLOWED_PHONES` env var (comma-separated E.164); change it in Vercel and redeploy. Every call also needs the customer's consent to promotional calls, and the per-number limit below applies.
 
-**Call limit.** `MAX_EVENTS_PER_CUSTOMER` (default 4) per number, `EVENT_LIMIT_WINDOW_HOURS` (0 = never resets). Failed calls don't count. To reset one number, delete the Upstash key `limit:<number>` (Upstash console → Data Browser, or the REST API with `["DEL","limit:+91…"]`). `/api/events` shows the count per number.
+**Call limit.** `MAX_EVENTS_PER_CUSTOMER` (default 4, 0 = no limit; set to 0 on 3 Dec) per number, `EVENT_LIMIT_WINDOW_HOURS` (0 = never resets). Failed calls don't count. To reset one number, delete the Upstash key `limit:<number>` (Upstash console → Data Browser, or the REST API with `["DEL","limit:+91…"]`). `/api/events` shows the count per number.
 
 **Sign-in problems.** "Too many attempts" clears after 15 minutes (or delete `login-fail:<email>` in Upstash). "Sign-in is not set up yet" means a `COGNITO_*` env var is missing. Add or reset a tester with the aws cognito-idp commands in the section above (pool `ap-south-1_slkoo2zRm`, team account).
 

@@ -94,3 +94,13 @@ test("un-enrolling removes that account's consent; the last one deletes the reco
   assert.equal(got.body.history.length, 0);
   assert.ok(!kv.has("consent:demo-kenji") && !kv.has("consent-log:demo-kenji"));
 });
+
+test("MAX_EVENTS_PER_CUSTOMER=0 means no limit", async () => {
+  process.env.MAX_EVENTS_PER_CUSTOMER = "0";
+  queueOk = true;
+  for (let i = 0; i < 6; i += 1) {
+    const r = await call({ sessionId: `pur_nolimit_${i}`, session });
+    assert.equal(r.delivery.sent, true, `call ${i + 1}`);
+  }
+  process.env.MAX_EVENTS_PER_CUSTOMER = "4";
+});
