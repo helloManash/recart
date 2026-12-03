@@ -101,6 +101,11 @@ async function shot(context, name) {
   writeFileSync(join(SHOTS, `${name}.png`), Buffer.from(data, "base64"));
 }
 
+async function shotFull(context, name) {
+  const { data } = await send("browsingContext.captureScreenshot", { context, origin: "document" });
+  writeFileSync(join(SHOTS, `${name}.png`), Buffer.from(data, "base64"));
+}
+
 async function newTab(url) {
   const { context } = await send("browsingContext.create", { type: "tab" });
   await send("browsingContext.navigate", { context, url, wait: "complete" });
@@ -128,12 +133,19 @@ async function main() {
   await waitFor(store, `document.querySelectorAll('#catalog button').length > 0`, "catalog");
   await waitFor(store, `document.querySelector('.demo-footer')?.textContent.includes('synthetic data')`, "footer line");
   await evaluate(store, `document.querySelector('#catalog button[data-asin="B0DEMO0001"]').click()`);
+  await waitFor(store, `document.querySelector('[data-buy="B0DEMO0001"] .qty span')?.textContent === '1'`, "add to cart turns into a quantity stepper");
   await send("browsingContext.navigate", { context: store, url: `${BASE}/store/cart.html`, wait: "complete" });
   await waitFor(store, `!document.getElementById('checkout').disabled`, "cart");
   await shot(store, "00-cart");
   await evaluate(store, `document.getElementById('checkout').click()`);
   await waitFor(store, `location.pathname === '/store/spc.html' && document.querySelector('#points .points-row')`, "SPC page");
   await shot(store, "01-spc");
+  await evaluate(store, `document.getElementById('change-pay').click()`);
+  await waitFor(store, `!document.getElementById('pay-view').classList.contains('hidden') && document.querySelectorAll('#cards .pay-row').length >= 2`, "payment method page");
+  await new Promise((r) => setTimeout(r, 600));
+  await shotFull(store, "01b-payment-method");
+  await evaluate(store, `document.getElementById('use-pay').click()`);
+  await waitFor(store, `!document.getElementById('review-view').classList.contains('hidden')`, "back to review");
   await evaluate(store, `document.getElementById('skip-wait').click()`);
 
   await waitFor(store, `location.pathname === '/store/' && !document.getElementById('recart-toast')?.classList.contains('hidden') && document.querySelector('#recart-toast a[href^="/r.html?t="]')`, "ReCart notification on the store page", 20000);

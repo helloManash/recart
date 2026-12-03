@@ -28,7 +28,9 @@
 
         <section class="spc-card">
           <div class="spc-head"><h3 id="paying-with">Paying with</h3><a href="#" class="change" id="change-pay">Change</a></div>
-          <div class="muted">Installments available (depending on your card)</div>
+          <div class="muted" id="pay-sub">Installments available (depending on your card)</div>
+          <div id="gc-review" class="hidden"></div>
+          <div id="jpoint-review" class="small-text">Want to use JCB J-POINT for this order? <a href="#">Learn more</a></div>
           <div class="pp-box">
             <b>Use Partner Points</b>
             <div class="muted" id="points-summary"></div>
@@ -57,7 +59,7 @@
         <section class="spc-card place-bar">
           <button class="az-btn" id="place-bottom">Place your order</button>
           <div><div class="grand-line">Order total: <span id="grand-bottom"></span></div>
-          <div class="muted terms">By placing your order, you agree to the demo store's conditions of use and privacy notice. This is a hackathon demo: no real order, payment or delivery happens.</div></div>
+          <div class="muted terms">By clicking the “Place your order” button, you place your order for the item after agreeing to Amazon.co.jp <a href="#">Terms and Conditions</a>, <a href="#">privacy notice</a> and other terms of sales described on our site. For prices, please see item’s detail page and <a href="#">here</a>. If you’re paying with a card, Amazon may give your personal information related to the payment to the card’s issuer. We do so for fraud detection and prevention. If the card issuer is outside of Japan, the information may be transferred overseas. We can’t identify your card issuer in advance. That means you need to check your issuer and their location. For details, read <a href="#">Sharing of Customer’s Personal Information In Compliance With The Personal Information Protection Law</a>.</div></div>
         </section>
       </div>
 
@@ -65,46 +67,78 @@
       <div id="pay-view" class="hidden">
         <section class="spc-card">
           <div class="spc-head"><h3>Delivering to <span id="name-2"></span></h3></div>
-          <div id="address-2" class="muted"></div>
+          <div id="address-2"></div>
+          <a href="#" class="small-link">Add delivery instructions</a>
         </section>
         <section class="spc-card">
           <h3 style="margin-top:0">Payment method</h3>
+          <div class="card-promo">
+            <div class="cp-art"><b>7,000</b><span>points</span></div>
+            <div><b>Amazon Mastercard: 7,000 points for joining + 4,000 on first use, 11,000 points in total</b> | until 12/10.<br>
+            Approval in as little as 5 minutes. With the joining bonus this order could be <b class="price-red">¥0</b> | <a href="#">Apply now</a></div>
+          </div>
           <div class="pay-group">
             <div class="pay-title">Your credit cards <span class="muted cols"><span>Name on card</span><span>Expires on</span></span></div>
             <div id="cards"></div>
-            <a href="#" class="small-link">＋ Add a credit or debit card</a> <span class="muted">All major cards accepted.</span>
+            <div class="pay-row static"><span><a href="#">＋ Add a credit or debit card</a> <span class="muted">Amazon accepts all major credit cards.</span></span></div>
           </div>
           <div class="pay-group">
             <div class="pay-title">Payment plans</div>
-            <label class="pay-row"><input type="radio" name="pm" value="installments"> <span><b>Installment plan</b><br><span class="muted">3 to 60 monthly payments, no credit card required.</span></span></label>
-            <label class="pay-row"><input type="radio" name="pm" value="paylater"> <span><b>Pay later</b><br><span class="muted">Pay next month by convenience store or bank transfer.</span></span></label>
-            <label class="pay-row"><input type="radio" name="pm" value="carrier"> <span><b>Mobile carrier billing</b><br><span class="muted">Add it to your phone bill.</span></span></label>
+            <label class="pay-row"><input type="radio" name="pm" value="orico"> <span style="flex:1"><span class="brand-tag orico">Orico</span> <b>Orico Installments</b><br><span class="muted">Select from 3-60 monthly payments, no credit card required. <a href="#">Learn more.</a></span><br>
+              <select id="orico-n" class="az-select"></select></span></label>
+          </div>
+          <div class="pay-group">
+            <div class="pay-title">Your Pay Later (Paidy) Account <span class="muted cols"><span>Name on account</span></span></div>
+            <label class="pay-row"><input type="radio" name="pm" value="paidy"> <span style="flex:1"><span class="brand-tag paidy">paidy</span> <b>Pay Later (Paidy)</b></span><span class="card-name" id="paidy-name"></span></label>
+          </div>
+          <div class="pay-group">
+            <div class="pay-title">Your mobile carrier billing accounts</div>
+            <label class="pay-row"><input type="radio" name="pm" value="dbarai"> <span><span class="brand-tag docomo">d払い</span> <b>docomo d barai</b> <span class="muted">(Personal)</span></span></label>
           </div>
           <div class="pay-group">
             <div class="pay-title">Amazon Points, Gift Card, Partner points and Product Voucher</div>
-            <div class="pay-row static"><span><b>Redeem Amazon Points:</b> 0 pt available (¥0 equiv.)</span></div>
+            <label class="pay-row"><input type="checkbox" id="use-amzn-pts"> <span style="flex:1"><b>Redeem Amazon Points:</b> 64pt available ( ¥64 equiv. )<br>
+              <label class="sub-opt"><input type="radio" name="amzn-amt" value="max" checked> Use maximum points: <span id="amzn-max">0 ( ¥0 equiv. )</span></label>
+              <label class="sub-opt"><input type="radio" name="amzn-amt" value="custom"> Choose a different amount : <input id="amzn-custom" class="mini" type="number" min="0" max="64" value="0"></label></span></label>
+            <div class="pay-row static"><span>Use your ¥1,150 gift certificate balance</span></div>
+            <label class="pay-row"><input type="checkbox" id="use-gc"> <span id="gc-label">Use ¥1,000 of your ¥1,150 gift card balance</span></label>
             <div id="pay-points"></div>
-            <div class="muted" style="margin:8px 0">You can earn Amazon Points with purchases.</div>
-            <div class="promo"><input id="promo" placeholder="Enter Code"><button class="az-btn white" id="promo-apply" type="button">Apply</button></div>
-            <div id="promo-msg" class="muted"></div>
+            <div class="muted" style="margin:8px 10px">You can accumulate Amazon Points with purchases. <a href="#">Learn more</a></div>
+            <div class="pay-row static" style="display:block"><b>Enter a gift card, voucher or promotional code</b>
+              <div class="promo" style="margin-top:6px"><input id="promo" placeholder="Enter Code"><button class="az-btn white" id="promo-apply" type="button">Apply</button></div>
+              <div id="promo-msg" class="muted"></div></div>
           </div>
           <div class="pay-group">
             <div class="pay-title">Other payment options</div>
-            <label class="pay-row"><input type="radio" name="pm" value="konbini"> <span><b>Convenience store / ATM / internet banking</b><br><span class="muted">We ship after you pay, so delivery takes longer. You get a payment number by email.</span></span></label>
+            <label class="pay-row"><input type="radio" name="pm" value="konbini"> <span><span class="brand-tag konbini">¥</span> <b>Convenience Store/ ATM/ Internet Banking/ e-Money payment</b><br><span class="muted">This payment method is only available in Japan. We estimate a wider delivery date range with this payment method, because we ship your items after you pay. After you check out, we’ll email you a Pay ID to use to go pay for this order. Learn more before choosing this option on the <a href="#">Pay ID Help page</a>.</span></span></label>
+          </div>
+          <div class="pay-group">
+            <div class="pay-title">Other payment methods</div>
+            <label class="pay-row"><input type="radio" name="pm" value="carrier"> <span><b>Mobile Carrier Billing</b> <span class="muted">(Only supported on a mobile device)</span></span></label>
+            <label class="pay-row"><input type="radio" name="pm" value="paypay"> <span><span class="brand-tag paypay">P</span> <b>PayPay</b></span></label>
+            <label class="pay-row"><input type="radio" name="pm" value="merpay"> <span><span class="brand-tag merpay">m</span> <b>Merpay</b></span></label>
+            <label class="pay-row"><input type="radio" name="pm" value="aupay"> <span><span class="brand-tag aupay">au</span> <b>au PAY</b></span></label>
           </div>
           <button class="az-btn" id="use-pay-bottom" style="width:auto;padding:9px 24px">Use this payment method</button>
         </section>
         <section class="spc-card muted-card">
           <h3 class="arrive" id="delivery-2"></h3>
-          <div id="items-2" class="muted"></div>
+          <div id="items-2"></div>
           <a href="#" class="small-link" id="back-review">Review order</a>
         </section>
       </div>
 
       <div class="spc-legal">
-        <p><b>Do you need help?</b> Explore our <a href="#">Help pages</a> or <a href="#">contact us</a>.</p>
-        <p>For an item sold by the demo store: after you place your order we show a confirmation page. In a real store you would also get an email when the item ships. This demo only uses synthetic data.</p>
-        <p>Returns: in this demo nothing is shipped, so there is nothing to return.</p>
+        <p><b>Do you need help?</b> Explore our <a href="#">Help pages</a> or <a href="#">contact us</a></p>
+        <p>For an item sold by Amazon.co.jp: When you click the "Place your order" button, we'll send you an e-mail message acknowledging receipt of your order. Your contract to purchase an item will not be complete until we send you an e-mail notifying you that the item has been shipped. Please refer to <a href="#">this page</a> for information required under the Act on Specified Commercial Transactions.</p>
+        <ul>
+          <li>For further information on product quantities, see the Product Details page.</li>
+          <li>Regarding when and how to pay, see <a href="#">Payment Methods</a>.</li>
+          <li>For details on the costs of products with optional services and other special costs, as well as the regular price for software subscription services and when and how to pay for them, please also refer to the Product Details page.</li>
+          <li>Please also check the Product Details page for application periods for made-to-order products, products sold by invitation only, etc., where application deadlines have been set.</li>
+        </ul>
+        <p><b>Product Cancellations</b><br>For further information on cancelling an order, see <a href="#">Cancel Order</a>. Regarding cancellations and time of payment for pre-ordered products, see <a href="#">About Pre-Orders and Orders</a>. For products with special cancellation or return conditions, please also check the Product Details page. For information on cancelling software subscription services, see <a href="#">Gaming and PC Downloads Terms and Conditions</a>.</p>
+        <p>[Return of merchandise sold by Amazon.co.jp] You may return unused, unopened merchandise within 30 days of delivery with full refund. Exceptions and restrictions apply. See <a href="#">About Our Returns Policies</a>.<br>[Return of merchandise sold by Seller, not by Amazon.co.jp] See <a href="#">About Returning Amazon Marketplace Items</a> for the detail of Seller merchandise return and refund.</p>
         <p><a href="/store/cart.html" id="back-cart">Back to cart</a></p>
       </div>
     </div>
@@ -112,10 +146,12 @@
     <aside class="az-box summary">
       <button class="az-btn" id="place">Place your order</button>
       <button class="az-btn hidden" id="use-pay">Use this payment method</button>
-      <p class="muted terms" id="side-terms">By placing your order, you agree to the demo store's conditions of use and privacy notice.</p>
+      <p class="muted terms" id="side-terms">By clicking the “Place your order” button, you place your order for the item after agreeing to Amazon.co.jp <a href="#">Terms and Conditions</a>, <a href="#">privacy notice</a> and other terms of sales described on our site. For prices, please see item’s detail page and <a href="#">here</a>. If you’re paying with a card, Amazon may give your personal information related to the payment to the card’s issuer. We do so for fraud detection and prevention. If the card issuer is outside of Japan, the information may be transferred overseas. We can’t identify your card issuer in advance. That means you need to check your issuer and their location. For details, read <a href="#">Sharing of Customer’s Personal Information In Compliance With The Personal Information Protection Law</a>.</p>
       <div class="row"><span>Items:</span><span id="subtotal"></span></div>
       <div class="row"><span>Shipping &amp; handling:</span><span id="shipping"></span></div>
       <div class="row"><span>Total:</span><span id="total"></span></div>
+      <div class="row pts hidden" id="gc-line"><span>Gift Card:</span><span id="gc-amount"></span></div>
+      <div class="row pts hidden" id="amzn-line"><span>Amazon Points:</span><span id="amzn-amount"></span></div>
       <div class="row pts hidden" id="points-line"><span id="points-label">Points:</span><span id="points-amount"></span></div>
       <div class="row grand"><span>Order total:</span><span id="grand"></span></div>
       <div class="row earn"><span>Points to be earned:</span><span id="earn"></span></div>
@@ -124,9 +160,10 @@
     </aside>
   </div>
   <footer class="spc-foot">
-    <a href="#top" onclick="scrollTo(0,0);return false">Back to top</a>
-    <div class="links"><a href="#">Help</a><a href="#">Conditions of Use</a><a href="#">Privacy Notice</a><a href="#">Interest-Based Ads</a><a href="#">Terms and Conditions</a></div>
-    <div class="muted">Hackathon demo store</div>
+    <a href="#top" onclick="scrollTo(0,0);return false" class="back-top">Back to top</a>
+    <div class="lang">🌐 English &nbsp; 🇯🇵 Japan</div>
+    <div class="links"><a href="#">Help</a><a href="#">Conditions of Use</a><a href="#">Privacy Notice</a><a href="#">Interest Based Ads Policy</a><a href="#">Terms and Conditions</a><a href="#">Tokushoho</a></div>
+    <div class="muted">© 1996-2026, Amazon.com, Inc. or its affiliates · hackathon demo, synthetic data</div>
   </footer>
 <script type="module">
 import { api, yen, escapeHtml, productArt, demoPanel, clearCart, saveOrder, exitCheckout, getCart, saveCart, qtyStepper } from "/js/store.js";
@@ -144,15 +181,25 @@ const $ = (id) => document.getElementById(id);
 
 // Demo cards, named after the signed-in demo customer. No real card data.
 const cards = () => [
-  { id: "visa", brand: "VISA", last4: "0000", expires: "12/2031" },
-  { id: "jcb", brand: "JCB", last4: "1111", expires: "04/2030" },
+  { id: "jcb1074", brand: "JCB", last4: "1074", expires: "12/2031", jpoint: true },
+  { id: "jcb1013", brand: "JCB", last4: "1013", expires: "04/2031", jpoint: true },
+  { id: "visa0000", brand: "VISA", last4: "0000", expires: "08/2029" },
+  { id: "mc4444", brand: "Mastercard", last4: "4444", expires: "03/2030" },
+  { id: "amzmc2222", brand: "Amazon Mastercard", last4: "2222", expires: "10/2032" },
+  { id: "amex0005", brand: "American Express", last4: "0005", expires: "11/2028" },
+  { id: "diners0004", brand: "Diners Club", last4: "0004", expires: "06/2029" },
 ];
-let payment = "visa";
+let payment = "jcb1074";
+let useGiftCard = false;
+let useAmazonPoints = false;
+const isCard = () => cards().some((c) => c.id === payment);
 const payLabel = () => {
   const c = cards().find((x) => x.id === payment);
   if (c) return `Paying with ${c.brand} ${c.last4}`;
-  return { installments: "Paying with an installment plan", paylater: "Paying later", carrier: "Paying with mobile carrier billing", konbini: "Paying at a convenience store" }[payment] || "Paying with";
+  return { orico: "Paying with Orico Installments", paidy: "Paying with Pay Later (Paidy)", dbarai: "Paying with docomo d barai", konbini: "Paying with Convenience Store/ ATM/ Internet Banking/ e-Money payment", carrier: "Paying with Mobile Carrier Billing", paypay: "Paying with PayPay", merpay: "Paying with Merpay", aupay: "Paying with au PAY" }[payment] || "Paying with";
 };
+const cardArt = (brand) => `<span class="card-art ${brand.toLowerCase().replace(/[^a-z]/g, "")}">${brand === "American Express" ? "AMEX" : brand === "Amazon Mastercard" ? "amazon" : brand === "Diners Club" ? "Diners" : brand}</span>`;
+let programs = {};
 const address = (c) => `153-0064, Tokyo-to, Meguro-ku, Demo-cho 1-2-3, Sample Building 4F, Japan <span class="muted">(synthetic)</span>`;
 const dateIn = (days) => new Date(Date.now() + days * 86400000).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
 
@@ -191,8 +238,9 @@ function render() {
     </div>`).join("");
   $("items-2").textContent = purchase.items.map((i) => i.title[l] || i.title.en).join(", ");
 
-  $("points-summary").textContent = customer.points.length
-    ? customer.points.map((pt) => `${pointsName(pt)} (${yen(pt.balance)})`).join(", ") + " available"
+  const names = customer.points.map((pt) => `${pointsName(pt)} ( ${yen(pt.balance)} )`);
+  $("points-summary").textContent = names.length
+    ? (names.length > 1 ? names.slice(0, -1).join(", ") + " & " + names.at(-1) : names[0]) + " available"
     : "No partner points linked to this account.";
   $("points").innerHTML = customer.points.map((pt) => {
     const on = applied === pt.program;
@@ -205,16 +253,48 @@ function render() {
 
   $("cards").innerHTML = cards().map((c) => `
     <label class="pay-row card"><input type="radio" name="pm" value="${c.id}" ${payment === c.id ? "checked" : ""}>
-      <span class="card-main"><b>${c.brand}</b> ending in ${c.last4}<br><span class="muted">Installments available (depending on your card)</span></span>
+      ${cardArt(c.brand)}
+      <span class="card-main"><b>${c.brand}</b> ending in ${c.last4}<br><span class="muted">Installments available (depending on your card)</span>
+        ${c.jpoint ? `<br><span class="small-text">Want to use JCB J-POINTs for this order? <a href="#">Accept the Conditions of Use (Sign up for FREE)</a></span>` : ""}</span>
       <span class="card-name">${escapeHtml(customer.name)}</span><span class="card-exp">${c.expires}</span></label>`).join("");
   document.querySelectorAll('#pay-view input[name="pm"]').forEach((r) => (r.checked = r.value === payment));
-  $("pay-points").innerHTML = customer.points.map((pt) => `
-    <label class="pay-row pp" data-pay-program="${pt.program}"><input type="checkbox" ${applied === pt.program ? "checked" : ""}>
-      <span><b>Use ${escapeHtml(pointsName(pt))}</b> <span class="muted">****${pt.program.slice(0, 4).toUpperCase()}</span><br>${yen(pt.balance)} (${pt.balance.toLocaleString("en-US")} Points) available</span></label>`).join("");
+  $("paidy-name").textContent = customer.name;
+  const blocked = !isCard();
+  const linked = Object.fromEntries(customer.points.map((pt) => [pt.program, pt]));
+  $("pay-points").innerHTML = ["DocomoPoints", "VPoints", "RecruitPoints"].filter((id) => programs[id]).map((id) => {
+    const pt = linked[id];
+    const name = programs[id].name.en;
+    const plural = name.endsWith("s") ? name : `${name}s`;
+    if (!pt) return `<div class="pay-row static"><span><b>Use ${escapeHtml(plural)}</b><br><span class="muted">Not linked to this account. <a href="#">Link your account</a></span></span></div>`;
+    return `<label class="pay-row pp ${blocked ? "blocked" : ""}" data-pay-program="${id}"><input type="checkbox" ${applied === id ? "checked" : ""} ${blocked ? "disabled" : ""}>
+      <span><b>Use ${escapeHtml(plural)}</b> <span class="muted">****XXXX</span><br>${yen(pt.balance)} (${pt.balance.toLocaleString("en-US")} Points) available
+      ${blocked ? `<br><span class="warn-text">Can't be combined with the payment method selected</span>` : ""}</span></label>`;
+  }).join("");
+  $("use-gc").checked = useGiftCard;
+  $("use-amzn-pts").checked = useAmazonPoints;
+  $("items-2").innerHTML = purchase.items.map((i) => `<div class="mini-item">${productArt(i.image, 40)}<span>${escapeHtml(i.title[l] || i.title.en)}</span></div>`).join("");
+  const card = cards().find((x) => x.id === payment);
+  $("pay-sub").classList.toggle("hidden", !card);
+  $("jpoint-review").classList.toggle("hidden", !card?.jpoint);
 
+  if (!isCard()) applied = "";
   const account = customer.points.find((pt) => pt.program === applied);
   const pointsYen = account ? account.usableYen : 0;
-  const due = p.totalYen - pointsYen;
+  let rest = p.totalYen - pointsYen;
+  const amznMax = Math.min(64, rest);
+  $("amzn-max").textContent = `${amznMax} ( ${yen(amznMax)} equiv. )`;
+  const amznAmt = document.querySelector('input[name="amzn-amt"]:checked')?.value === "custom" ? Math.min(amznMax, Math.max(0, Number($("amzn-custom").value) || 0)) : amznMax;
+  const amznYen = useAmazonPoints ? amznAmt : 0;
+  rest -= amznYen;
+  const gcYen = useGiftCard ? Math.min(1150, rest) : 0;
+  $("gc-label").textContent = `Use ${yen(Math.min(1150, Math.max(rest, 0)))} of your ¥1,150 gift card balance`;
+  const due = rest - gcYen;
+  $("gc-line").classList.toggle("hidden", !gcYen);
+  $("gc-amount").textContent = `-${yen(gcYen)}`;
+  $("amzn-line").classList.toggle("hidden", !amznYen);
+  $("amzn-amount").textContent = `-${yen(amznYen)}`;
+  $("gc-review").textContent = `${yen(gcYen)} gift card balance`;
+  $("gc-review").classList.toggle("hidden", !gcYen);
   $("subtotal").textContent = yen(p.subtotalYen);
   $("shipping").textContent = yen(p.shippingYen);
   $("total").textContent = yen(p.totalYen);
@@ -254,7 +334,13 @@ $("pay-points").addEventListener("click", (e) => {
 });
 $("pay-view").addEventListener("change", (e) => {
   if (e.target.name === "pm") payment = e.target.value;
+  else if (e.target.id === "use-gc") useGiftCard = e.target.checked;
+  else if (e.target.id === "use-amzn-pts") useAmazonPoints = e.target.checked;
+  else if (e.target.name !== "amzn-amt" && e.target.id !== "amzn-custom") return;
+  render();
 });
+$("amzn-custom").addEventListener("input", () => render());
+$("orico-n").innerHTML = '<option>Select number of installments</option>' + [3, 6, 10, 12, 15, 18, 20, 24, 30, 36, 48, 60].map((n) => `<option>${n} payments</option>`).join("");
 const openPay = (e) => { e?.preventDefault(); view = "pay"; render(); scrollTo(0, 0); };
 const closePay = (e) => { e?.preventDefault(); view = "review"; render(); scrollTo(0, 0); };
 $("change-pay").addEventListener("click", openPay);
@@ -262,7 +348,7 @@ $("promo-link").addEventListener("click", openPay);
 $("use-pay").addEventListener("click", closePay);
 $("use-pay-bottom").addEventListener("click", closePay);
 $("back-review").addEventListener("click", closePay);
-$("promo-apply").addEventListener("click", () => ($("promo-msg").textContent = $("promo").value ? "That code isn't valid in the demo store." : "Enter a code first."));
+$("promo-apply").addEventListener("click", () => ($("promo-msg").textContent = $("promo").value ? "The promotional code you entered is not valid." : "Please enter a code."));
 $("breakdown-link").addEventListener("click", (e) => { e.preventDefault(); $("breakdown").classList.toggle("hidden"); });
 document.querySelectorAll('input[name="ship"]').forEach((r) => r.addEventListener("change", () => { ship = r.value; render(); }));
 document.querySelectorAll(".change:not(#change-pay), .small-link:not([id])").forEach((a) => a.addEventListener("click", (e) => e.preventDefault()));
@@ -319,6 +405,7 @@ $("skip-wait").addEventListener("click", async () => {
 });
 
 try {
+  programs = (await api("/api/catalog")).programs;
   data = await api(`/api/purchases/${encodeURIComponent(purchaseId)}`);
   if (data.purchase.status === "placed") throw new Error("This order has already been placed.");
   await api("/api/spc/view", { purchaseId });

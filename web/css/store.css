@@ -162,7 +162,7 @@ body.store.spc-page { background: #fff; }
 .pay-title .cols { display: flex; gap: 40px; font-weight: 400; }
 .pay-row { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border: 1px solid transparent; border-radius: 8px; cursor: pointer; transition: background .15s, border-color .15s; }
 .pay-row:hover { background: #f7fafa; }
-.pay-row:has(input:checked) { background: #fcf5ee; border-color: #fbd8b4; }
+.pay-row:has(> input:checked) { background: #fcf5ee; border-color: #fbd8b4; }
 .pay-row.static { cursor: default; }
 .pay-row input { margin-top: 3px; accent-color: #007185; width: 16px; height: 16px; }
 .pay-row.card { align-items: center; }
@@ -193,12 +193,12 @@ body.store.spc-page { background: #fff; }
 .demo-body:not(.hidden) { animation: fade-up .15s ease-out; }
 .az-card { transition: box-shadow .2s; }
 .az-card:hover { box-shadow: 0 2px 10px #0002; }
-@keyframes pop-in { from { transform: scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes pop-in { from { transform: scale(.85); } to { transform: none; } }
 @keyframes bump { 0% { transform: scale(1.35); } 100% { transform: none; } }
 @keyframes glow { 0% { box-shadow: 0 0 0 0 #00718566; } 100% { box-shadow: 0 0 0 8px #00718500; } }
-@keyframes slide-in { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
-@keyframes fade-down { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
-@keyframes fade-up { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes slide-in { from { transform: translateX(14px); } to { opacity: 1; transform: none; } }
+@keyframes fade-down { from { transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes fade-up { from { transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 /* page-to-page fade where the browser supports it */
 @view-transition { navigation: auto; }
@@ -213,3 +213,27 @@ body.store.spc-page { background: #fff; }
   .pay-title .cols { display: none; }
   .spc-page .summary { order: -1; }
 }
+
+/* payment page details */
+.card-promo { display: flex; gap: 14px; align-items: center; border: 1px solid #d5d9d9; border-radius: 8px; padding: 10px 14px; margin: 6px 0 10px; font-size: 13px; line-height: 1.45; }
+.cp-art { background: linear-gradient(135deg, #232f3e, #37475a); color: #ff9900; border-radius: 8px; width: 92px; height: 58px; display: flex; flex-direction: column; justify-content: center; align-items: center; flex: none; }
+.cp-art b { font-size: 20px; } .cp-art span { font-size: 11px; color: #fff; }
+.card-art { flex: none; width: 46px; height: 30px; border-radius: 4px; display: grid; place-items: center; color: #fff; font-size: 9px; font-weight: 700; letter-spacing: .3px; box-shadow: inset 0 0 0 1px #0002; }
+.card-art.jcb { background: linear-gradient(90deg, #0e4c96 33%, #e21836 33% 66%, #00a650 66%); }
+.card-art.visa { background: #1a1f71; font-size: 11px; font-style: italic; }
+.card-art.mastercard { background: radial-gradient(circle at 38% 50%, #eb001b 30%, transparent 31%), radial-gradient(circle at 62% 50%, #f79e1b 30%, transparent 31%), #222; color: transparent; }
+.card-art.amazonmastercard { background: #232f3e; color: #ff9900; font-size: 10px; }
+.card-art.americanexpress { background: #2e77bb; }
+.card-art.dinersclub { background: #0079be; }
+.brand-tag { display: inline-block; min-width: 22px; padding: 1px 6px; border-radius: 4px; color: #fff; font-size: 11px; font-weight: 700; text-align: center; vertical-align: 1px; }
+.brand-tag.orico { background: #e60012; } .brand-tag.paidy { background: #e5007f; } .brand-tag.docomo { background: #cc0033; }
+.brand-tag.konbini { background: #565959; } .brand-tag.paypay { background: #ff0033; } .brand-tag.merpay { background: #ff3b30; } .brand-tag.aupay { background: #eb5505; }
+.sub-opt { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 13px; cursor: pointer; }
+.mini { width: 70px; border: 1px solid #888c8c; border-radius: 4px; padding: 3px 6px; }
+.az-select { margin-top: 6px; border: 1px solid #d5d9d9; border-radius: 8px; background: #f0f2f2; padding: 5px 8px; box-shadow: 0 2px 5px #d5d9d980; }
+.small-text { font-size: 12px; margin-top: 3px; }
+.warn-text { color: #b12704; font-size: 12px; }
+.pay-row.blocked { opacity: .65; }
+.mini-item { display: flex; gap: 8px; align-items: center; font-size: 13px; margin: 4px 0; }
+.spc-foot .back-top { display: block; background: #37475a; color: #fff !important; padding: 12px; margin: -16px -10px 14px; }
+.spc-foot .lang { margin: 6px 0; }
