@@ -139,7 +139,7 @@ export function createLocalApi({ storage, locks = null, now = () => Date.now(), 
   });
   route("POST", "/api/spc/heartbeat", ({ purchaseId }) => ({ status: detector.heartbeat(purchaseId)?.status || "unknown" }));
   route("POST", "/api/spc/exit", ({ purchaseId, how }) => ({ status: detector.exit(purchaseId, how || "pagehide")?.status || "unknown" }));
-  route("POST", "/api/orders", ({ purchaseId, pointsProgram }) => ({ order: orchestrator.placeOrder({ purchaseId, pointsProgram }) }));
+  route("POST", "/api/orders", ({ purchaseId, pointsProgram, pointsYen }) => ({ order: orchestrator.placeOrder({ purchaseId, pointsProgram, pointsYen: pointsYen ?? null }) }));
 
   route("GET", "/api/contacts", (_b, _m, url) => {
     const customerId = url.searchParams.get("customerId");

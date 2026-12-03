@@ -247,7 +247,8 @@ export class Orchestrator {
     return `/store/spc.html?purchase=${encodeURIComponent(fresh.id)}&apply=${encodeURIComponent(program)}&recart=${encodeURIComponent(contact.id)}`;
   }
 
-  placeOrder({ purchaseId, pointsProgram = "" }) {
+  // pointsYen: how much of the points balance the customer chose to use (optional; default all usable).
+  placeOrder({ purchaseId, pointsProgram = "", pointsYen = null }) {
     const purchase = this.state.purchases.get(purchaseId);
     if (!purchase) throw Object.assign(new Error("Unknown purchase"), { status: 404 });
     if (purchase.status === "placed") return this.state.orders.get(purchase.orderId);
@@ -257,7 +258,8 @@ export class Orchestrator {
     if (pointsProgram && customer) {
       const account = customer.points.find((p) => p.program === pointsProgram);
       const offer = account ? bestPointsOffer({ points: [account] }, totalYen) : null;
-      if (offer) pointsApplied = { program: pointsProgram, yen: offer.usableYen };
+      const chosen = pointsYen == null ? offer?.usableYen : Math.max(0, Math.min(offer?.usableYen || 0, Math.floor(Number(pointsYen) || 0)));
+      if (offer && chosen > 0) pointsApplied = { program: pointsProgram, yen: chosen };
     }
     this.detector.placed(purchaseId, { pointsApplied });
     if (!purchase.recoveredBy) {

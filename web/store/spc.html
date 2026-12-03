@@ -32,7 +32,7 @@
           <div id="gc-review" class="hidden"></div>
           <div id="jpoint-review" class="small-text">Want to use JCB J-POINT for this order? <a href="#">Learn more</a></div>
           <div class="pp-box">
-            <b>Use Partner Points</b>
+            <a href="#" id="use-partner-points" class="pp-link">Use Partner Points</a>
             <div class="muted" id="points-summary"></div>
             <div id="points"></div>
           </div>
@@ -203,9 +203,14 @@ let programs = {};
 const address = (c) => `153-0064, Tokyo-to, Meguro-ku, Demo-cho 1-2-3, Sample Building 4F, Japan <span class="muted">(synthetic)</span>`;
 const dateIn = (days) => new Date(Date.now() + days * 86400000).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
 
+// English names, plural as on the payment page: "V POINTs", "d POINTs", "Recruit Points".
 function pointsName(pt) {
-  return pt.programName[lang()] || pt.programName.en;
+  const name = pt.programName?.en || pt.name?.en || "Points";
+  return name.endsWith("s") ? name : `${name}s`;
 }
+let appliedPts = null; // points the customer chose to use; null = as many as possible
+const maxPts = (pt) => Math.min(pt.balance, data.purchase.pricing.totalYen);
+const usePts = (pt) => Math.min(maxPts(pt), appliedPts == null ? Infinity : appliedPts);
 
 function render() {
   const { purchase, customer } = data;
@@ -242,14 +247,13 @@ function render() {
   $("points-summary").textContent = names.length
     ? (names.length > 1 ? names.slice(0, -1).join(", ") + " & " + names.at(-1) : names[0]) + " available"
     : "No partner points linked to this account.";
-  $("points").innerHTML = customer.points.map((pt) => {
-    const on = applied === pt.program;
-    return `<label class="points-row ${on ? "applied" : ""}" data-program="${pt.program}">
-      <input type="checkbox" ${on ? "checked" : ""} data-program="${pt.program}">
-      <span class="chip" style="background:${pt.color}">${escapeHtml(pt.programName.en.slice(0, 2))}</span>
-      <span style="flex:1"><b>Use ${escapeHtml(pointsName(pt))}</b><br><span class="muted">${pt.balance.toLocaleString("en-US")} pts available · use ${yen(pt.usableYen)} on this order</span></span>
-    </label>`;
-  }).join("");
+  // Review page: only show what is applied; choosing happens on the payment page.
+  const on = customer.points.find((pt) => pt.program === applied);
+  $("points").innerHTML = on
+    ? `<div class="points-row applied" data-program="${on.program}"><span class="chip" style="background:${on.color}">${escapeHtml(on.programName.en.slice(0, 2))}</span>
+        <span style="flex:1"><b>Using ${escapeHtml(pointsName(on))}</b><br><span class="muted">${usePts(on).toLocaleString("en-US")} points ( -${yen(usePts(on))} ) on this order</span></span>
+        <a href="#" data-edit-points>Change</a> <a href="#" data-remove-points>Remove</a></div>`
+    : "";
 
   $("cards").innerHTML = cards().map((c) => `
     <label class="pay-row card"><input type="radio" name="pm" value="${c.id}" ${payment === c.id ? "checked" : ""}>
@@ -266,9 +270,12 @@ function render() {
     const name = programs[id].name.en;
     const plural = name.endsWith("s") ? name : `${name}s`;
     if (!pt) return `<div class="pay-row static"><span><b>Use ${escapeHtml(plural)}</b><br><span class="muted">Not linked to this account. <a href="#">Link your account</a></span></span></div>`;
-    return `<label class="pay-row pp ${blocked ? "blocked" : ""}" data-pay-program="${id}"><input type="checkbox" ${applied === id ? "checked" : ""} ${blocked ? "disabled" : ""}>
-      <span><b>Use ${escapeHtml(plural)}</b> <span class="muted">****XXXX</span><br>${yen(pt.balance)} (${pt.balance.toLocaleString("en-US")} Points) available
-      ${blocked ? `<br><span class="warn-text">Can't be combined with the payment method selected</span>` : ""}</span></label>`;
+    const chosen = applied === id && !blocked;
+    return `<div class="pay-row pp ${blocked ? "blocked" : ""} ${chosen ? "chosen" : ""}" data-pay-program="${id}"><input type="checkbox" data-pick="${id}" ${chosen ? "checked" : ""} ${blocked ? "disabled" : ""}>
+      <span style="flex:1"><label for="" data-pick-label="${id}"><b>Use ${escapeHtml(plural)}</b> <span class="muted">****XXXX</span></label><br>${yen(pt.balance)} (${pt.balance.toLocaleString("en-US")} Points) available
+      ${blocked ? `<br><span class="warn-text">Can't be combined with the payment method selected</span>` : ""}
+      ${chosen ? `<div class="pts-amount">Points to use: <input data-pts-input="${id}" type="text" inputmode="numeric" value="${usePts(pt)}"> pts ( ${yen(usePts(pt))} equiv. )
+        <a href="#" data-pts-max="${id}">Use maximum (${maxPts(pt).toLocaleString("en-US")})</a></div>` : ""}</span></div>`;
   }).join("");
   $("use-gc").checked = useGiftCard;
   $("use-amzn-pts").checked = useAmazonPoints;
@@ -279,7 +286,7 @@ function render() {
 
   if (!isCard()) applied = "";
   const account = customer.points.find((pt) => pt.program === applied);
-  const pointsYen = account ? account.usableYen : 0;
+  const pointsYen = account ? usePts(account) : 0;
   let rest = p.totalYen - pointsYen;
   const amznMax = Math.min(64, rest);
   $("amzn-max").textContent = `${amznMax} ( ${yen(amznMax)} equiv. )`;
@@ -316,21 +323,35 @@ function render() {
   if (status) status.textContent = purchase.status;
 }
 
-function togglePoints(program) {
+function pick(program) {
   applied = applied === program ? "" : program;
+  appliedPts = null;
   render();
 }
 $("points").addEventListener("click", (e) => {
-  const row = e.target.closest("[data-program]");
-  if (!row) return;
-  e.preventDefault();
-  togglePoints(row.dataset.program);
+  if (e.target.closest("[data-remove-points]")) { e.preventDefault(); applied = ""; appliedPts = null; render(); }
+  else if (e.target.closest("[data-edit-points]")) openPoints(e);
 });
+$("use-partner-points").addEventListener("click", (e) => openPoints(e));
 $("pay-points").addEventListener("click", (e) => {
-  const row = e.target.closest("[data-pay-program]");
-  if (!row) return;
-  e.preventDefault();
-  togglePoints(row.dataset.payProgram);
+  const box = e.target.closest("[data-pick]") || e.target.closest("[data-pick-label]");
+  if (box && !box.disabled) {
+    e.preventDefault();
+    pick(box.dataset.pick || box.dataset.pickLabel);
+    return;
+  }
+  const max = e.target.closest("[data-pts-max]");
+  if (max) { e.preventDefault(); appliedPts = null; render(); }
+});
+$("pay-points").addEventListener("input", (e) => {
+  const input = e.target.closest("[data-pts-input]");
+  if (!input) return;
+  const digits = input.value.replace(/\D/g, "");
+  const pt = data.customer.points.find((x) => x.program === input.dataset.ptsInput);
+  appliedPts = Math.min(maxPts(pt), Number(digits || 0));
+  render();
+  const again = document.querySelector(`[data-pts-input="${pt.program}"]`);
+  if (again) { again.value = digits === "" ? "" : String(appliedPts); again.focus(); again.setSelectionRange(again.value.length, again.value.length); }
 });
 $("pay-view").addEventListener("change", (e) => {
   if (e.target.name === "pm") payment = e.target.value;
@@ -342,6 +363,15 @@ $("pay-view").addEventListener("change", (e) => {
 $("amzn-custom").addEventListener("input", () => render());
 $("orico-n").innerHTML = '<option>Select number of installments</option>' + [3, 6, 10, 12, 15, 18, 20, 24, 30, 36, 48, 60].map((n) => `<option>${n} payments</option>`).join("");
 const openPay = (e) => { e?.preventDefault(); view = "pay"; render(); scrollTo(0, 0); };
+// "Use Partner Points" opens the payment page at the points section.
+function openPoints(e) {
+  e?.preventDefault();
+  view = "pay";
+  render();
+  const target = $("pay-points");
+  target.scrollIntoView({ behavior: "smooth", block: "center" });
+  target.classList.remove("flash"); void target.offsetWidth; target.classList.add("flash");
+}
 const closePay = (e) => { e?.preventDefault(); view = "review"; render(); scrollTo(0, 0); };
 $("change-pay").addEventListener("click", openPay);
 $("promo-link").addEventListener("click", openPay);
@@ -372,7 +402,7 @@ $("items").addEventListener("click", async (e) => {
 });
 
 async function place() {
-  const { order } = await api("/api/orders", { purchaseId, pointsProgram: applied });
+  const { order } = await api("/api/orders", { purchaseId, pointsProgram: applied, pointsYen: applied ? usePts(data.customer.points.find((x) => x.program === applied)) : 0 });
   placed = true;
   saveOrder({ id: order.id, customerId: data.customer.id, at: Date.now(), items: data.purchase.items, totalYen: order.totalYen, pointsYen: order.pointsYen, chargedYen: order.chargedYen, recovered: Boolean(order.recoveredBy) });
   if (!params.get("buynow")) clearCart();

@@ -237,3 +237,10 @@ body.store.spc-page { background: #fff; }
 .mini-item { display: flex; gap: 8px; align-items: center; font-size: 13px; margin: 4px 0; }
 .spc-foot .back-top { display: block; background: #37475a; color: #fff !important; padding: 12px; margin: -16px -10px 14px; }
 .spc-foot .lang { margin: 6px 0; }
+.pp-link { font-weight: 700; font-size: 15px; }
+.pp-link::after { content: " ›"; }
+.pay-row.pp.chosen { background: #fcf5ee; border-color: #fbd8b4; }
+.pts-amount { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; }
+.pts-amount input { width: 90px; border: 1px solid #888c8c; border-radius: 4px; padding: 5px 8px; font-size: 14px; }
+#pay-points.flash { animation: glow-box 1.2s ease-out; border-radius: 8px; }
+@keyframes glow-box { 0%, 30% { box-shadow: 0 0 0 3px #007185aa; } 100% { box-shadow: 0 0 0 3px #00718500; } }

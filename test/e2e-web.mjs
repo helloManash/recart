@@ -138,13 +138,27 @@ async function main() {
   await waitFor(store, `!document.getElementById('checkout').disabled`, "cart");
   await shot(store, "00-cart");
   await evaluate(store, `document.getElementById('checkout').click()`);
-  await waitFor(store, `location.pathname === '/store/spc.html' && document.querySelector('#points .points-row')`, "SPC page");
+  await waitFor(store, `location.pathname === '/store/spc.html' && document.getElementById('use-partner-points')`, "SPC page");
   await shot(store, "01-spc");
   await evaluate(store, `document.getElementById('change-pay').click()`);
   await waitFor(store, `!document.getElementById('pay-view').classList.contains('hidden') && document.querySelectorAll('#cards .pay-row').length >= 2`, "payment method page");
   await new Promise((r) => setTimeout(r, 600));
   await shotFull(store, "01b-payment-method");
   await evaluate(store, `document.getElementById('use-pay').click()`);
+  await waitFor(store, `!document.getElementById('review-view').classList.contains('hidden')`, "back to review");
+  // Use Partner Points: opens the payment page at the points list; pick Recruit Points and type an amount.
+  await evaluate(store, `document.getElementById('use-partner-points').click()`);
+  await waitFor(store, `!document.getElementById('pay-view').classList.contains('hidden') && document.querySelector('[data-pick="RecruitPoints"]')`, "points on payment page");
+  await evaluate(store, `document.querySelector('[data-pick="RecruitPoints"]').click()`);
+  await waitFor(store, `document.querySelector('[data-pts-input="RecruitPoints"]')`, "points amount box");
+  await evaluate(store, `{ const i = document.querySelector('[data-pts-input="RecruitPoints"]'); i.value = '500'; i.dispatchEvent(new Event('input', { bubbles: true })); }`);
+  await waitFor(store, `document.getElementById('grand').textContent === '¥1,340'`, "order total after 500 Recruit Points");
+  await new Promise((r) => setTimeout(r, 600));
+  await shot(store, "01c-partner-points");
+  await evaluate(store, `document.getElementById('use-pay').click()`);
+  await waitFor(store, `document.querySelector('#points .points-row.applied')`, "review shows the points in use");
+  await shot(store, "01d-review-with-points");
+  await evaluate(store, `document.querySelector('[data-remove-points]').click()`);
   await waitFor(store, `!document.getElementById('review-view').classList.contains('hidden')`, "back to review");
   await evaluate(store, `document.getElementById('skip-wait').click()`);
 
