@@ -125,6 +125,15 @@ async function main() {
   };
 
   const store = await newTab(`${BASE}/`);
+  await evaluate(store, `localStorage.clear(); localStorage.setItem('recart.customerId','demo-taro'); true`);
+  // Points accounts page: enroll an eligible card; the new account should celebrate.
+  await send("browsingContext.navigate", { context: store, url: `${BASE}/store/points.html`, wait: "complete" });
+  await waitFor(store, `document.querySelector('[data-enroll]')`, "points page with an eligible card");
+  await evaluate(store, `document.querySelector('[data-enroll]').click()`);
+  await waitFor(store, `document.querySelector('.enroll-panel')`, "enroll form");
+  await evaluate(store, `{ const f = document.querySelector('.enroll-panel'); f.elements.postcode.value = '153-0064'; f.elements.acceptTerms.checked = true; if (f.elements.promotions) f.elements.promotions.checked = true; f.requestSubmit(); }`);
+  await waitFor(store, `document.querySelector('#enrolled .acct.celebrate .badge-new')`, "enrolled with celebration", 8000);
+  await shot(store, "00a-enrolled");
   await evaluate(store, `localStorage.clear(); localStorage.setItem('recart.customerId','demo-hanako'); true`);
   const dash = await newTab(`${BASE}/dashboard.html`);
   await waitFor(dash, `document.querySelectorAll('.kpi').length > 0`, "dashboard renders");

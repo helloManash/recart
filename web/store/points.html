@@ -23,6 +23,10 @@ const { me } = await mountHeader();
 const flash = document.getElementById("flash");
 let view;
 let open = null; // program whose enroll form is open
+let justEnrolled = null; // program to celebrate after the next render
+let first = true;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const chip = (p) => `<span class="chip" style="background:${p.color}">${escapeHtml(p.programName.en.slice(0, 2))}</span>`;
 const OPT_INS = ["email", "sms", "voiceCalls", "alexaNotifications"];
@@ -55,21 +59,48 @@ function optIns(form) {
 
 function render() {
   document.getElementById("enrolled").innerHTML = view.enrolled.length
-    ? view.enrolled.map((a) => `<div class="acct">${chip(a)}
-        <div><b>${escapeHtml(a.programName.en)}</b>${a.cardTail ? ` · card ending ${escapeHtml(a.cardTail)}` : ""}<br><span class="muted">${a.balance.toLocaleString("en-US")} points available (${yen(a.balance)})</span></div>
+    ? view.enrolled.map((a, i) => `<div class="acct ${first ? "enter" : ""} ${justEnrolled === a.program ? "celebrate" : ""}" style="--i:${i}" data-acct="${a.program}">${chip(a)}
+        <div><b>${escapeHtml(a.programName.en)}</b>${a.cardTail ? ` · card ending ${escapeHtml(a.cardTail)}` : ""}${justEnrolled === a.program ? ' <span class="badge-new">✓ Enrolled</span>' : ""}<br><span class="muted"><span class="bal" data-bal="${a.balance}">${justEnrolled === a.program && !calm ? 0 : a.balance.toLocaleString("en-US")}</span> points available (${yen(a.balance)})</span></div>
         <div class="actions">
-          <label class="tog"><input type="checkbox" data-default="${a.program}" ${a.applyByDefault ? "checked" : ""}> Use by default</label>
+          <label class="tog switch"><input type="checkbox" data-default="${a.program}" ${a.applyByDefault ? "checked" : ""}><span class="track"><span class="knob"></span></span> Use by default</label>
           <button class="az-btn white" data-unenroll="${a.program}">Un-enroll</button>
         </div></div>`).join("")
     : '<p class="muted">No enrolled accounts.</p>';
   document.getElementById("eligible").innerHTML = view.eligible.length
-    ? view.eligible.map((e) => `<div class="acct">${chip(e)}
+    ? view.eligible.map((e, i) => `<div class="acct ${first ? "enter" : ""}" style="--i:${i + view.enrolled.length}" data-acct="${e.program}">${chip(e)}
         <div><b>${escapeHtml(e.programName.en)}</b> · card ending ${escapeHtml(e.cardTail)}<br><span class="muted">Eligible to enroll</span></div>
         <div class="actions">${open === e.program ? "" : `<button class="az-btn" data-enroll="${e.program}">Enroll</button>`}</div>
         ${open === e.program ? enrollForm(e) : ""}</div>`).join("")
     : '<p class="muted">No eligible accounts right now.</p>';
   const STATUS = { enrolled: "Enrolled", eligible: "Eligible", not_eligible: "No eligible card" };
-  document.getElementById("programs").innerHTML = view.programs.map((p) => `<div class="acct">${chip(p)}<div><b>${escapeHtml(p.programName.en)}</b></div><span class="prog-status ${p.status}">${STATUS[p.status]}</span></div>`).join("");
+  document.getElementById("programs").innerHTML = view.programs.map((p, i) => `<div class="acct ${first ? "enter" : ""}" style="--i:${i + 4}">${chip(p)}<div><b>${escapeHtml(p.programName.en)}</b></div><span class="prog-status ${p.status} ${justEnrolled === p.program ? "pop" : ""}">${STATUS[p.status]}</span></div>`).join("");
+  first = false;
+  if (justEnrolled) celebrate(justEnrolled);
+  justEnrolled = null;
+}
+
+// Success moment: the new account glows, its balance counts up, and a few points coins burst out.
+function celebrate(program) {
+  const card = document.querySelector(`#enrolled [data-acct="${program}"]`);
+  if (!card) return;
+  card.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "center" });
+  if (calm) return;
+  const bal = card.querySelector(".bal");
+  const target = Number(bal.dataset.bal);
+  const t0 = performance.now();
+  const step = (t) => {
+    const k = Math.min(1, (t - t0) / 900);
+    bal.textContent = Math.round(target * (1 - Math.pow(1 - k, 3))).toLocaleString("en-US");
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+  const chipEl = card.querySelector(".chip");
+  const burst = document.createElement("div");
+  burst.className = "coin-burst";
+  burst.innerHTML = Array.from({ length: 12 }, (_, n) => `<i style="--a:${n * 30}deg;--d:${50 + (n % 3) * 18}px">pt</i>`).join("");
+  chipEl.style.position = "relative";
+  chipEl.append(burst);
+  setTimeout(() => burst.remove(), 1100);
 }
 
 async function load() {
@@ -90,7 +121,10 @@ document.querySelector("main").addEventListener("click", async (e) => {
     } else if (t.dataset.unenroll) {
       const name = view.enrolled.find((a) => a.program === t.dataset.unenroll).programName.en;
       if (!confirm(`Un-enroll ${name}? You won't be able to pay with these points until you enroll again.`)) return;
-      view = (await api("/api/accounts/unenroll", { customerId: me.id, program: t.dataset.unenroll })).accounts;
+      const card = t.closest(".acct");
+      const res = api("/api/accounts/unenroll", { customerId: me.id, program: t.dataset.unenroll });
+      if (!calm) { card.classList.add("leaving"); await sleep(320); }
+      view = (await res).accounts;
       say(`${escapeHtml(name)} un-enrolled.`);
       render();
     }
@@ -114,7 +148,12 @@ document.querySelector("main").addEventListener("change", async (e) => {
 document.querySelector("main").addEventListener("submit", async (e) => {
   e.preventDefault();
   const form = e.target;
+  const btn = form.querySelector('button[type="submit"]');
+  btn.disabled = true;
+  btn.classList.add("loading");
+  btn.innerHTML = '<span class="spinner"></span> Linking your card…';
   try {
+    await sleep(calm ? 0 : 900); // linking the card with the program (simulated)
     const { accounts } = await api("/api/accounts/enroll", {
       customerId: me.id,
       program: form.dataset.form,
@@ -126,11 +165,18 @@ document.querySelector("main").addEventListener("submit", async (e) => {
     const name = accounts.enrolled.find((a) => a.program === form.dataset.form).programName.en;
     view = accounts;
     open = null;
+    justEnrolled = form.dataset.form;
     const option = document.querySelector(`#customer option[value="${me.id}"]`);
     if (option && accounts.consent.marketingContact) option.textContent = me.name;
     render();
-    say(`<b>✓ ${escapeHtml(name)} enrolled.</b> You can now pay with these points at checkout.${form.elements.promotions?.checked ? " You are now subscribed to promotional communications." : ""}`);
+    say(`<b class="tick-anim">✓</b> <b>${escapeHtml(name)} enrolled.</b> You can now pay with these points at checkout.${form.elements.promotions?.checked ? " You are now subscribed to promotional communications." : ""}`);
   } catch (error) {
+    btn.disabled = false;
+    btn.classList.remove("loading");
+    btn.textContent = "Enroll";
+    form.classList.remove("shake");
+    void form.offsetWidth;
+    form.classList.add("shake");
     say(escapeHtml(error.message), true);
   }
 });

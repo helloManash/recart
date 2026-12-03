@@ -266,3 +266,36 @@ body.store.spc-page { background: #fff; }
 .prog-status { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: #eee; }
 .prog-status.enrolled { background: #e3f4ee; color: #067d62; }
 .prog-status.eligible { background: #fff4d6; color: #8a5a00; }
+
+/* Points accounts page: motion */
+.acct.enter { animation: acct-in .45s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 60ms); }
+@keyframes acct-in { from { transform: translateY(14px) scale(.98); } to { transform: none; } }
+.enroll-panel { animation: panel-open .35s ease-out; overflow: hidden; transform-origin: top; }
+@keyframes panel-open { from { max-height: 0; padding-top: 0; padding-bottom: 0; transform: scaleY(.96); } to { max-height: 600px; transform: none; } }
+.enroll-panel.shake { animation: shake .4s ease; }
+@keyframes shake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+.az-btn.loading { display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: progress; opacity: 1; }
+.spinner { width: 14px; height: 14px; border: 2px solid #0f111133; border-top-color: #0f1111; border-radius: 50%; animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.acct.celebrate { animation: celebrate 1.4s ease-out; border-radius: 8px; }
+@keyframes celebrate { 0% { background: #e3f4ee; box-shadow: 0 0 0 0 #067d6266; transform: scale(1.02); } 40% { box-shadow: 0 0 0 10px #067d6200; transform: none; } 100% { background: transparent; } }
+.badge-new { display: inline-block; margin-left: 6px; background: #067d62; color: #fff; font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 10px; animation: badge-pop .5s cubic-bezier(.2,1.6,.4,1); }
+@keyframes badge-pop { from { transform: scale(0); } to { transform: none; } }
+.coin-burst { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+.coin-burst i { position: absolute; left: -10px; top: -10px; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffe27a, #f0a800); color: #7a4b00; font: 700 8px/20px Arial, sans-serif; text-align: center; font-style: normal; box-shadow: 0 1px 2px #0003; animation: coin 1s cubic-bezier(.15,.7,.3,1) forwards; }
+@keyframes coin { 0% { transform: rotate(var(--a)) translateX(0) scale(.4); } 70% { transform: rotate(var(--a)) translateX(var(--d)) scale(1); } 100% { transform: rotate(var(--a)) translateX(calc(var(--d) + 10px)) scale(0); } }
+.acct.leaving { animation: leave .32s ease-in forwards; overflow: hidden; }
+@keyframes leave { to { transform: translateX(40px); max-height: 0; padding: 0; margin: 0; filter: grayscale(1); } }
+.prog-status.pop { animation: badge-pop .5s cubic-bezier(.2,1.6,.4,1); }
+.tick-anim { display: inline-block; color: #067d62; animation: badge-pop .5s cubic-bezier(.2,1.6,.4,1); }
+.chip { transition: transform .2s; }
+.acct:hover .chip { transform: rotate(-4deg) scale(1.06); }
+/* iOS-style switch for "Use by default" */
+.tog.switch { cursor: pointer; user-select: none; }
+.tog.switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.tog.switch .track { width: 36px; height: 20px; border-radius: 10px; background: #c7cccc; position: relative; transition: background .2s; flex: none; }
+.tog.switch .knob { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0004; transition: transform .22s cubic-bezier(.3,1.5,.5,1); }
+.tog.switch input:checked + .track { background: #067d62; }
+.tog.switch input:checked + .track .knob { transform: translateX(16px); }
+.tog.switch input:focus-visible + .track { outline: 2px solid #007185; outline-offset: 2px; }
+@media (max-width: 800px) { .acct { grid-template-columns: 40px 1fr; } .acct .actions { grid-column: 1 / -1; justify-content: flex-end; } }
