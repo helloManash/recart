@@ -3,7 +3,7 @@
 // role AWS_ROLE_ARN, which can only call Claude Haiku 4.5. Any failure returns null so callers fall back.
 import { createHash, createHmac } from "node:crypto";
 
-const REGION = process.env.AWS_REGION || "us-east-1";
+const REGION = process.env.BEDROCK_REGION || "us-east-1"; // not AWS_REGION: Vercel sets that to the function region
 const ROLE = process.env.AWS_ROLE_ARN || "";
 const MODEL = process.env.BEDROCK_MODEL_ID || "us.anthropic.claude-haiku-4-5-20251001-v1:0";
 const sha256Hex = (d) => createHash("sha256").update(d).digest("hex");
@@ -47,9 +47,9 @@ export async function claude({ system, prompt, oidcToken, maxTokens = 200 }) {
     if (!token) return { error: "no Vercel OIDC token" };
     const creds = await credentials(token);
     const host = `bedrock-runtime.${REGION}.amazonaws.com`;
-    const path = `/model/${MODEL}/converse`;
+    const path = `/model/${encodeURIComponent(MODEL)}/converse`; // as sent; SigV4 encodes it once more
     const body = JSON.stringify({ system: [{ text: system }], messages: [{ role: "user", content: [{ text: prompt }] }], inferenceConfig: { maxTokens, temperature: 0.3 } });
-    const r = await fetch(`https://${host}${path.split("/").map(encodeURIComponent).join("/")}`, { method: "POST", headers: sign({ method: "POST", host, path, body, service: "bedrock", creds }), body, signal: AbortSignal.timeout(8000) });
+    const r = await fetch(`https://${host}${path}`, { method: "POST", headers: sign({ method: "POST", host, path, body, service: "bedrock", creds }), body, signal: AbortSignal.timeout(8000) });
     const data = await r.json().catch(() => ({}));
     if (!r.ok) return { error: `Bedrock ${r.status}: ${String(data.message || "").slice(0, 150)}` };
     const text = (data.output?.message?.content || []).map((c) => c.text || "").join("").trim();
