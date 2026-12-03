@@ -1,5 +1,6 @@
 // POST /api/cart-drop: the shopper left checkout without ordering. Builds a CART_DROP event,
 // stores it, and sends it to the voice queue (QUEUE_URL). Sends at most once per session.
+import { withAuth } from "./_lib/auth.js";
 import { randomUUID } from "node:crypto";
 import { chooseBestPoints } from "./_lib/choose.js";
 import { customerMessage } from "./_lib/message.js";
@@ -87,7 +88,7 @@ async function currentCount(phone) {
   return getNumber(`limit:${phone}`);
 }
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   if (req.method !== "POST") return json(res, 405, { error: "POST only" });
   if (!sameOrigin(req)) return json(res, 403, { error: "Forbidden" });
   try {
@@ -131,10 +132,13 @@ export default async function handler(req, res) {
     }
 
     await putJson(`session:${sessionId}`, { ...s, status: "dropped", droppedAt: event.occurredAt, dropEventId: event.eventId, updatedAt: event.occurredAt });
-    await pushEvent({ ...event, delivery });
+    await pushEvent({ ...event, delivery, requestedBy: req.user?.email || null });
     const masked = { ...event, customer: { ...event.customer, phoneNumber: maskPhone(event.customer.phoneNumber) } };
     return json(res, 200, { ok: true, stored: dbConnected, event: masked, delivery });
   } catch (error) {
     return json(res, 500, { error: String(error.message).slice(0, 200) });
   }
 }
+
+// Only signed-in ReCart testers (see api/_lib/auth.js); the middleware checks too.
+export default withAuth(handler);

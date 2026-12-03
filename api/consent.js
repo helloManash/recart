@@ -3,6 +3,7 @@
 // DELETE  { customerId, program }: removed when they un-enroll it. When no enrolled account is left,
 //         the customer's consent record and its history are deleted.
 // GET     ?customerId=: the current consent (allowed if any enrolled account allows it), per account, history.
+import { withAuth } from "./_lib/auth.js";
 import { getJson, putJson, del, pushList, readList, readBody, json, sameOrigin, dbConnected, maskPhone } from "./_lib/store.js";
 
 export const CHANNELS = ["marketingContact", "email", "sms", "voiceCalls", "alexaNotifications"];
@@ -19,7 +20,7 @@ export async function currentConsent(customerId) {
   return { consent, source: "enrollment", recordedAt: latest, programs: Object.keys(rec.byProgram) };
 }
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   try {
     if (req.method === "GET") {
       const id = clip(new URL(req.url, "http://x").searchParams.get("customerId"));
@@ -65,3 +66,6 @@ export default async function handler(req, res) {
     return json(res, 500, { error: String(error.message).slice(0, 200) });
   }
 }
+
+// Only signed-in ReCart testers (see api/_lib/auth.js); the middleware checks too.
+export default withAuth(handler);

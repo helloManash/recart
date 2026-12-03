@@ -11,6 +11,7 @@ const files = [];
 for (const p of walk(join(ROOT, "web"))) files.push({ file: relative(join(ROOT, "web"), p), data: readFileSync(p) });
 // Serverless functions (api/*.js; files under api/_lib are helpers, not routes) and package.json for "type": "module".
 for (const p of walk(join(ROOT, "api"))) files.push({ file: relative(ROOT, p), data: readFileSync(p) });
+files.push({ file: "middleware.js", data: readFileSync(join(ROOT, "middleware.js")) }); // sign-in gate for every page and API
 files.push({ file: "package.json", data: readFileSync(join(ROOT, "package.json")) });
 const vj = JSON.parse(readFileSync(join(ROOT, "vercel.json"), "utf8"));
 delete vj.outputDirectory; delete vj.buildCommand; delete vj.installCommand; delete vj.framework;
@@ -24,7 +25,7 @@ for (const f of files) {
 }
 console.log("uploaded", list.length, "files");
 const r = await fetch("https://api.vercel.com/v13/deployments?skipAutoDetectionConfirmation=1", { method: "POST", headers: { ...H, "content-type": "application/json" },
-  body: JSON.stringify({ name: "recart", files: list, target: "production", projectSettings: { framework: null, buildCommand: null, installCommand: null, outputDirectory: null } }) });
+  body: JSON.stringify({ name: "recart", files: list, ...(process.env.VERCEL_TARGET === "preview" ? {} : { target: "production" }), projectSettings: { framework: null, buildCommand: null, installCommand: null, outputDirectory: null } }) });
 const d = await r.json();
 if (!r.ok) { console.log("deploy fail", r.status, JSON.stringify(d).slice(0, 400)); process.exit(1); }
 console.log("deployment", d.id, d.readyState, "https://" + d.url);

@@ -35,3 +35,15 @@ Vercel environment variables: `QUEUE_URL`, `ALLOWED_PHONES` (comma-separated E.1
 2. `git clone git@github.com:helloManash/recart.git` (or the HTTPS URL), make a branch, push it, and open a pull request. Merging to `main` deploys.
 3. Before pushing: `node --test test/*.test.mjs`. If you change anything in `src/`, run `node scripts/sync-web-lib.mjs` too.
 4. Never commit keys or tokens. They belong in Vercel environment variables or GitHub secrets.
+
+## Sign-in (only the 3 test users)
+
+Every page and API needs a signed-in tester. Amazon Cognito holds the users and checks passwords; this code never stores or checks a password.
+
+- User pool `ap-south-1_u7NfYw5IV` (team account, ap-south-1), app client `recart-web` (no secret), group `recart-testers`. No self sign-up.
+- Users: hanako@, taro@, priya@example.com. Passwords are not in the repo; ask manasdb.
+- `middleware.js` checks the Cognito ID token (cookie `recart_id`, HttpOnly, 1 hour) on every request. Pages without one go to `/signin.html`; APIs return 401. Every API handler checks again (`withAuth` in `api/_lib/auth.js`).
+- The token must be signed by the pool, for our client, not expired, and in the `recart-testers` group. If the `COGNITO_*` env vars are missing, everything is locked.
+- `/api/auth/login`, `/api/auth/refresh` (1-day refresh cookie on `/api/auth` only), `/api/auth/logout` (revokes the refresh token), `/api/auth/me`.
+- 5 wrong passwords for an email blocks it for 15 minutes, on top of Cognito's own limits.
+- Add a tester: `aws cognito-idp admin-create-user` + `admin-set-user-password --permanent` + `admin-add-user-to-group --group-name recart-testers`.

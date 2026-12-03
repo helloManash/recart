@@ -2,13 +2,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import { authCookie } from "./auth-helper.mjs";
 process.env.ALLOWED_PHONES = "+910000000001";
 process.env.QUEUE_URL = "https://queue.example.test/api/queue";
 delete process.env.KV_REST_API_URL;
 delete process.env.UPSTASH_REDIS_REST_URL;
 const { default: cartDrop } = await import("../api/cart-drop.js");
 
-function call(handler, body, headers = { host: "recart.test" }) {
+function call(handler, body, headers = { host: "recart.test", cookie: authCookie() }) {
   return new Promise((resolve) => {
     const res = { statusCode: 200, headers: {}, setHeader(k, v) { this.headers[k] = v; }, end(s) { resolve({ status: this.statusCode, body: JSON.parse(s) }); } };
     handler({ method: "POST", headers, body }, res);
@@ -49,7 +50,7 @@ test("numbers outside ALLOWED_PHONES are never sent to the queue", async () => {
 });
 
 test("cross-site calls are refused", async () => {
-  const r = await call(cartDrop, { sessionId: "pur_3", session: session("+910000000001") }, { host: "recart.test", origin: "https://evil.example" });
+  const r = await call(cartDrop, { sessionId: "pur_3", session: session("+910000000001") }, { host: "recart.test", origin: "https://evil.example", cookie: authCookie() });
   assert.equal(r.status, 403);
 });
 

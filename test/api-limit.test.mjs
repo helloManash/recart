@@ -2,6 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import { authCookie } from "./auth-helper.mjs";
 process.env.KV_REST_API_URL = "https://kv.example.test";
 process.env.KV_REST_API_TOKEN = "test";
 process.env.ALLOWED_PHONES = "+910000000001";
@@ -32,13 +33,13 @@ globalThis.fetch = async (url, init) => {
 const { default: cartDrop } = await import("../api/cart-drop.js");
 const call = (body) => new Promise((resolve) => {
   const res = { statusCode: 200, setHeader() {}, end(s) { resolve(JSON.parse(s)); } };
-  cartDrop({ method: "POST", headers: { host: "recart.test" }, body }, res);
+  cartDrop({ method: "POST", headers: { host: "recart.test", cookie: authCookie() }, body }, res);
 });
 const session = { customer: { id: "demo-hanako", phoneNumber: "+910000000001", locale: "en-US" }, cart: { total: { amount: 1840, currency: "JPY" } }, consent: { marketingContact: true, voiceCalls: true } };
 const { default: consentApi } = await import("../api/consent.js");
 const callConsent = (method, body, url = "/api/consent") => new Promise((resolve) => {
   const res = { statusCode: 200, setHeader() {}, end(s) { resolve({ status: this.statusCode, body: JSON.parse(s) }); } };
-  consentApi({ method, url, headers: { host: "recart.test" }, body }, res);
+  consentApi({ method, url, headers: { host: "recart.test", cookie: authCookie() }, body }, res);
 });
 
 test("a customer gets at most MAX_EVENTS_PER_CUSTOMER events; failed sends don't count", async () => {

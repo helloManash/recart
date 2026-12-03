@@ -131,6 +131,7 @@ export async function mountHeader({ customers: given } = {}) {
       <a class="az-orders" href="/store/points.html"><span>Your</span><b>Points accounts</b></a>
       <a class="az-orders" href="/store/orders.html"><span>Returns</span><b>&amp; Orders</b></a>
       <a class="az-orders az-inbox" href="/store/inbox.html" id="inbox-link"><span>Messages <i id="inbox-count" class="hidden">0</i></span><b>Inbox</b></a>
+      <a class="az-orders az-signout" href="#" id="signout" title="Sign out"><span id="signed-in">Signed in</span><b>Sign out</b></a>
       <a class="az-cart" href="/store/cart.html"><span id="cart-count">0</span><b>Cart</b></a>
     </div>
     <nav class="az-sub"><a href="/store/">☰ All</a><a href="/store/?c=Electronics">Electronics</a><a href="/store/?c=Home%20%26%20Kitchen">Home &amp; Kitchen</a><a href="/store/?c=Fashion">Fashion</a><a href="/store/?c=Books">Books</a><a href="/store/?c=Food%20%26%20Beverage">Food</a><span class="az-points">Pay with Points: pay with V POINT, Recruit Points or d POINT</span></nav>`;
@@ -143,7 +144,21 @@ export async function mountHeader({ customers: given } = {}) {
   });
   updateCartCount();
   watchMessages(me);
+  showSignedIn(header);
   return { customers, me };
+}
+
+// Who is signed in (Cognito, checked on the server) and the Sign out link.
+async function showSignedIn(header) {
+  const r = await fetch("/api/auth/me", { credentials: "same-origin" }).catch(() => null);
+  if (r?.status === 401) return location.replace(`/signin.html?next=${encodeURIComponent(location.pathname + location.search)}`);
+  const data = r?.ok ? await r.json() : null;
+  if (data?.user) header.querySelector("#signed-in").textContent = `Signed in as ${data.user.name}`;
+  header.querySelector("#signout").addEventListener("click", async (ev) => {
+    ev.preventDefault();
+    await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" }).catch(() => null);
+    location.replace("/signin.html");
+  });
 }
 
 // ---------- ReCart messages (in-page stand-in for an SMS or app push) ----------

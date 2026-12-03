@@ -1,7 +1,8 @@
 // POST /api/session: save (or update) a checkout session: customer, cart, points.
+import { withAuth } from "./_lib/auth.js";
 import { putJson, getJson, readBody, cleanSession, json, sameOrigin, dbConnected } from "./_lib/store.js";
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   if (req.method !== "POST") return json(res, 405, { error: "POST only" });
   if (!sameOrigin(req)) return json(res, 403, { error: "Forbidden" });
   try {
@@ -17,3 +18,6 @@ export default async function handler(req, res) {
     return json(res, 500, { error: String(error.message).slice(0, 200) });
   }
 }
+
+// Only signed-in ReCart testers (see api/_lib/auth.js); the middleware checks too.
+export default withAuth(handler);

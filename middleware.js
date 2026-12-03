@@ -1,0 +1,23 @@
+// Vercel Routing Middleware: every page and API needs a signed-in ReCart tester (Cognito ID token in an HttpOnly cookie).
+// Only the sign-in page, its script and styles, and the sign-in API are open.
+// Pages without a valid token go to /api/auth/refresh, which renews the token or sends them to sign in. APIs get 401.
+import { verifyIdToken, parseCookies, ID_COOKIE } from "./api/_lib/auth.js";
+
+const OPEN = [/^\/signin\.html$/, /^\/js\/signin\.js$/, /^\/css\//, /^\/favicon\.ico$/, /^\/api\/auth\/(login|refresh|logout)$/];
+
+export default async function middleware(request) {
+  const url = new URL(request.url);
+  if (OPEN.some((re) => re.test(url.pathname))) return next();
+  const user = await verifyIdToken(parseCookies(request.headers.get("cookie") || "")[ID_COOKIE]);
+  if (user) return next();
+  if (url.pathname.startsWith("/api/")) {
+    return new Response(JSON.stringify({ error: "Sign in required" }), { status: 401, headers: { "content-type": "application/json", "cache-control": "no-store" } });
+  }
+  const back = url.pathname + url.search;
+  return new Response(null, { status: 302, headers: { location: `/api/auth/refresh?next=${encodeURIComponent(back)}`, "cache-control": "no-store" } });
+}
+
+// Same as next() from @vercel/functions: let the request continue.
+function next() {
+  return new Response(null, { headers: { "x-middleware-next": "1" } });
+}

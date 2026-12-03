@@ -1,8 +1,9 @@
 // A stand-in for the voice queue, for testing. POST stores what it receives (last 20, 1 day);
 // GET shows them. Point QUEUE_URL at https://<site>/api/test-queue to see exactly what ReCart sends.
+import { withAuth } from "./_lib/auth.js";
 import { pushList, readList, readBody, json, dbConnected, maskPhone } from "./_lib/store.js";
 
-export default async function handler(req, res) {
+async function handler(req, res) {
   try {
     if (req.method === "POST") {
       const body = await readBody(req);
@@ -21,3 +22,6 @@ export default async function handler(req, res) {
     return json(res, 500, { error: String(error.message).slice(0, 200) });
   }
 }
+
+// Only signed-in ReCart testers (see api/_lib/auth.js); the middleware checks too.
+export default withAuth(handler);
