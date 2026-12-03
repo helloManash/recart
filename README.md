@@ -41,9 +41,28 @@ Vercel environment variables: `QUEUE_URL`, `ALLOWED_PHONES` (comma-separated E.1
 Every page and API needs a signed-in tester. Amazon Cognito holds the users and checks passwords; this code never stores or checks a password.
 
 - User pool `ap-south-1_slkoo2zRm` (team account, ap-south-1), app client `recart-web` (no secret), group `recart-testers`. No self sign-up.
-- Users: hanako@, taro@, priya@example.com. Sign in with the email or the mobile number on the account (e.g. `8638988338`, `+91 86389 88338`, `090-0000-0003`). That number also becomes the number ReCart calls. Passwords are not in the repo; ask manasdb.
+- Users: hanako@, taro@, priya@example.com. Sign in with the email. Each account also has a mobile number (Hanako: manasdb's, Taro: Ayush's, Priya: made up); after sign-in it becomes the number ReCart calls. Passwords are not in the repo; ask manasdb.
+- Sign-in with the mobile number is wired in our code but Cognito rejects it ("Incorrect username or password") even with a verified number. Not fixed; use the email.
 - `middleware.js` checks the Cognito ID token (cookie `recart_id`, HttpOnly, 1 hour) on every request. Pages without one go to `/signin.html`; APIs return 401. Every API handler checks again (`withAuth` in `api/_lib/auth.js`).
 - The token must be signed by the pool, for our client, not expired, and in the `recart-testers` group. If the `COGNITO_*` env vars are missing, everything is locked.
 - `/api/auth/login`, `/api/auth/refresh` (1-day refresh cookie on `/api/auth` only), `/api/auth/logout` (revokes the refresh token), `/api/auth/me`.
 - 5 wrong passwords for an email blocks it for 15 minutes, on top of Cognito's own limits.
 - Add a tester: `aws cognito-idp admin-create-user` + `admin-set-user-password --permanent` + `admin-add-user-to-group --group-name recart-testers`.
+
+## Runbook
+
+Everything below needs you to be signed in, except where it says otherwise. Secrets live in Vercel env vars, never in the repo.
+
+**Test a call from the store.** Sign in at https://recart-gamma.vercel.app/store/ (Taro calls Ayush's phone, Hanako calls manasdb's). Add an item, open checkout, press "Skip the wait". Then open `/api/events`: `202` + `CALLING` means Ayush's queue started the call; `502 FAILED` means it was valid but his call provider failed; `401` means our `QUEUE_API_SECRET` is wrong.
+
+**Test a call from a terminal.** Sign in first and keep the cookie: `curl -c jar -X POST $SITE/api/auth/login -H 'content-type: application/json' -d '{"email":"…","password":"…"}'`, then `curl -b jar -X POST $SITE/api/cart-drop -H 'content-type: application/json' -d @drop.json` with a new `sessionId` each time (a used one is skipped).
+
+**Who can be called.** Only numbers in the `ALLOWED_PHONES` env var (comma-separated E.164), and only customers who allowed promotional calls. Change it in Vercel (Project → Settings → Environment Variables), then redeploy (any push to main).
+
+**Call limit.** `MAX_EVENTS_PER_CUSTOMER` (default 4) per number, `EVENT_LIMIT_WINDOW_HOURS` (0 = never resets). Failed calls don't count. To reset one number, delete the Upstash key `limit:<number>` (Upstash console → Data Browser, or the REST API with `["DEL","limit:+91…"]`). `/api/events` shows the count per number.
+
+**Sign-in problems.** "Too many attempts" clears after 15 minutes (or delete `login-fail:<email>` in Upstash). "Sign-in is not set up yet" means a `COGNITO_*` env var is missing. Add or reset a tester with the aws cognito-idp commands in the section above (pool `ap-south-1_slkoo2zRm`, team account).
+
+**Deploy.** `~/bin/ship-recart "message"` runs the tests, pushes to main, and GitHub Actions deploys to production. A preview build: `VERCEL_TOKEN=… VERCEL_TARGET=preview node scripts/vercel-deploy.mjs`.
+
+**After the hackathon.** Delete both Cognito pools (`ap-south-1_slkoo2zRm` and the unused `ap-south-1_u7NfYw5IV`), and rotate the Vercel token, Upstash tokens, `QUEUE_API_SECRET`, ElevenLabs and Twilio keys.
