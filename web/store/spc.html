@@ -407,6 +407,12 @@ async function place() {
   placed = true;
   saveOrder({ id: order.id, customerId: data.customer.id, at: Date.now(), items: data.purchase.items, totalYen: order.totalYen, pointsYen: order.pointsYen, chargedYen: order.chargedYen, recovered: Boolean(order.recoveredBy) });
   if (!params.get("buynow")) clearCart();
+  // Opened from a /cart/resume link? Mark that session ordered, so the link can't be used again.
+  const resumed = sessionStorage.getItem(`recart.resume.${purchaseId}`);
+  if (resumed) {
+    await fetch("/api/resume-complete", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: resumed, keepalive: true }).catch(() => null);
+    sessionStorage.removeItem(`recart.resume.${purchaseId}`);
+  }
   location.href = `/store/thankyou.html?order=${encodeURIComponent(order.id)}`;
 }
 $("place").addEventListener("click", place);

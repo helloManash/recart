@@ -59,7 +59,7 @@ test("a valid link shows the cart with the stored points applied, and no phone n
   assert.match(r.body, /Left to pay<\/span><b>¥640/);
   assert.match(r.body, /Steel bottle/);
   assert.match(r.body, /"program":"VPoints","pointsYen":1200/);
-  assert.doesNotMatch(r.body, /\+91|0000000001|consent|eventId/);
+  assert.doesNotMatch(r.body, /\+91|0000000001|consent|phone/i);
   assert.equal(r.headers["referrer-policy"], "no-referrer");
   assert.match(r.headers["x-robots-tag"], /noindex/);
   assert.match(r.headers["cache-control"], /no-store/);
@@ -99,4 +99,25 @@ test("every bad link gets the same 'not valid' page and no cart data", async () 
   const r = await run(resume, { method: "GET", url: url({ sessionId: "pur_r1", eventId, exp, sig: good }) });
   assert.match(r.body, /not valid/);
   process.env.DISCOUNT_LINK_SECRET = saved;
+});
+
+test("after an order from the link, the same link is not valid", async () => {
+  const { default: complete } = await import("../api/resume-complete.js");
+  const exp = String(Math.floor(Date.now() / 1000) + 3600);
+  const link = url({ sessionId: "pur_r1", eventId, exp, sig: sign("pur_r1", eventId, exp) });
+  assert.match((await run(resume, { method: "GET", url: link })).body, /applied with V POINT/);
+  assert.equal((await run(complete, { method: "POST", body: { sessionId: "pur_r1", eventId: "wrong" } })).status, 404);
+  assert.equal((await run(complete, { method: "POST", body: { sessionId: "pur_r1", eventId } })).status, 200);
+  const r = await run(resume, { method: "GET", url: link });
+  assert.match(r.body, /This link has expired or is not valid/);
+  assert.doesNotMatch(r.body, /applied with/);
+});
+
+test("a session ordered the normal way also makes its link not valid", async () => {
+  await run(cartDrop, { method: "POST", body: { sessionId: "pur_r2", session } });
+  const rec = JSON.parse(kv.get("session:pur_r2"));
+  kv.set("session:pur_r2", JSON.stringify({ ...rec, status: "placed" }));
+  const exp = String(Math.floor(Date.now() / 1000) + 3600);
+  const r = await run(resume, { method: "GET", url: url({ sessionId: "pur_r2", eventId: rec.eventId, exp, sig: sign("pur_r2", rec.eventId, exp) }) });
+  assert.match(r.body, /not valid/);
 });

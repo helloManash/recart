@@ -13,6 +13,7 @@ btn.addEventListener("click", async () => {
     if (data.customerId) localStorage.setItem("recart.customerId", data.customerId);
     saveCart(data.items.map((i) => ({ asin: i.asin, quantity: i.quantity })));
     const { purchaseId } = await api("/api/cart/checkout", { customerId: data.customerId, items: data.items });
+    sessionStorage.setItem(`recart.resume.${purchaseId}`, JSON.stringify({ sessionId: data.sessionId, eventId: data.eventId }));
     location.href = `/store/spc.html?purchase=${encodeURIComponent(purchaseId)}&apply=${encodeURIComponent(data.program)}&pts=${encodeURIComponent(data.pointsYen)}`;
   } catch (error) {
     const box = document.getElementById("resume-err");

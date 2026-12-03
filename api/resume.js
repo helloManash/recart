@@ -45,6 +45,7 @@ async function handler(req, res) {
 
   const record = await getJson(`session:${link.sessionId}`);
   if (!record || !record.eventId || record.eventId !== link.eventId) return notValid(res);
+  if (record.status === "placed" || record.orderPlacedAt) return notValid(res); // already ordered: the link is used up
   const s = record.suggestion;
   const program = s && PROGRAM_IDS[s.pointsProgramName];
   const items = (record.cart?.items || []).filter((i) => i.asin && i.quantity > 0);
@@ -56,7 +57,7 @@ async function handler(req, res) {
   const applied = Math.min(Number(s.pointsValue?.amount) || 0, total);
   const left = total - applied;
   // Only what the checkout button needs, never the raw record (no phone, consent or event data).
-  const restore = { customerId: record.customer?.id || "", items: items.map((i) => ({ asin: i.asin, quantity: i.quantity })), program, pointsYen: applied };
+  const restore = { sessionId: link.sessionId, eventId: link.eventId, customerId: record.customer?.id || "", items: items.map((i) => ({ asin: i.asin, quantity: i.quantity })), program, pointsYen: applied };
 
   send(res, 200, page("Your cart, with points applied", `
   <div class="az-box resume">
