@@ -21,7 +21,7 @@ export async function customerMessage({ locale, suggestion, totalYen, oidcToken 
     system: `You write ONE short, warm sentence (max 30 words) that a phone agent says to a shopper who left checkout, telling them their points can pay for part or all of the order. Write in ${language}. Use only the facts given. Do not add any other numbers, dates, offers or promises. Write amounts in yen with the ¥ sign or 円. No greeting, no quotes.`,
     prompt: `Facts: points program = ${f.program}; points available = ${fmt(f.available)}; order total = ¥${fmt(f.total)}; points discount = ¥${fmt(f.discount)}; left to pay = ¥${fmt(f.remaining)}. Why this program: ${suggestion.selectionReason}`,
   });
-  if (!out.text) return { ...fallback, note: out.error };
+  if (!out.text) return { ...fallback, note: String(out.error).slice(0, 400) };
   const allowed = new Set([f.available, f.discount, f.total, f.remaining, suggestion.pointsToUse].map((n) => String(Math.round(n))));
   const numbers = (out.text.replace(/(\d),(\d)/g, "$1$2").match(/\d+/g) || []);
   if (numbers.some((n) => !allowed.has(n))) return { ...fallback, note: "model used a number not in the facts" };

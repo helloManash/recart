@@ -33,7 +33,14 @@ async function credentials(oidcToken) {
   const q = new URLSearchParams({ Action: "AssumeRoleWithWebIdentity", Version: "2011-06-15", RoleArn: ROLE, RoleSessionName: "recart-vercel", WebIdentityToken: oidcToken, DurationSeconds: "900" });
   const r = await fetch(`https://sts.${REGION}.amazonaws.com/?${q}`, { signal: AbortSignal.timeout(5000) });
   const xml = await r.text();
-  if (!r.ok) throw new Error(`STS ${r.status}: ${(xml.match(/<Message>([^<]*)/) || [])[1] || "error"}`);
+  if (!r.ok) {
+    let claims = "";
+    try {
+      const c = JSON.parse(Buffer.from(oidcToken.split(".")[1], "base64url").toString());
+      claims = ` [iss=${c.iss} aud=${c.aud} sub=${c.sub} exp_in=${Math.round(c.exp - Date.now() / 1000)}s]`;
+    } catch {}
+    throw new Error(`STS ${r.status}: ${(xml.match(/<Message>([^<]*)/) || [])[1] || "error"}${claims}`);
+  }
   const tag = (t) => (xml.match(new RegExp(`<${t}>([^<]*)</${t}>`)) || [])[1];
   cached = { accessKeyId: tag("AccessKeyId"), secretAccessKey: tag("SecretAccessKey"), sessionToken: tag("SessionToken"), expires: Date.parse(tag("Expiration")) };
   return cached;
@@ -44,6 +51,7 @@ export async function claude({ system, prompt, oidcToken, maxTokens = 200 }) {
   try {
     if (!ROLE) return { error: "AWS_ROLE_ARN not set" };
     const token = oidcToken || process.env.VERCEL_OIDC_TOKEN;
+    const from = oidcToken ? "header" : "env";
     if (!token) return { error: "no Vercel OIDC token" };
     const creds = await credentials(token);
     const host = `bedrock-runtime.${REGION}.amazonaws.com`;
@@ -55,6 +63,6 @@ export async function claude({ system, prompt, oidcToken, maxTokens = 200 }) {
     const text = (data.output?.message?.content || []).map((c) => c.text || "").join("").trim();
     return text ? { text, model: MODEL } : { error: "empty reply" };
   } catch (error) {
-    return { error: String(error.message || error).slice(0, 200) };
+    return { error: String(error.message || error).slice(0, 400) };
   }
 }
