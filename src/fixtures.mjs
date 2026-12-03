@@ -51,7 +51,7 @@ export const CUSTOMERS = Object.freeze([
     phone: "+81-90-0000-0002 (simulated)",
     hasAlexaDevice: true,
     preferredChannel: "alexa",
-    consent: { marketingContact: true, voiceCalls: false, alexaNotifications: true, sms: true },
+    consent: { marketingContact: true, voiceCalls: true, alexaNotifications: true, sms: true },
     points: [
       { program: "RecruitPoints", balance: 3500, applyByDefault: false, cardTail: "2290" },
       { program: "DocomoPoints", balance: 640, applyByDefault: false, cardTail: "5512" },
