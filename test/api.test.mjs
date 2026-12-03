@@ -108,3 +108,12 @@ test("no consent for calls means nothing goes to the voice queue", async () => {
   assert.equal(r.body.event.consent.voiceCalls, false);
   assert.equal(calls, 0);
 });
+
+test("the queue API key goes in the Authorization header", async () => {
+  process.env.QUEUE_API_KEY = "k-test";
+  let headers;
+  globalThis.fetch = async (url, init) => { headers = init.headers; return new Response("{}", { status: 200 }); };
+  await call(cartDrop, { sessionId: "pur_auth", session: session("+910000000001") });
+  assert.equal(headers.authorization, "Bearer k-test");
+  delete process.env.QUEUE_API_KEY;
+});

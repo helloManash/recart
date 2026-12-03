@@ -6,6 +6,14 @@ import { customerMessage } from "./_lib/message.js";
 import { currentConsent } from "./consent.js";
 import { putJson, getJson, pushEvent, readBody, cleanSession, json, sameOrigin, dbConnected, incr, decr, getNumber, eventLimits, maskPhone } from "./_lib/store.js";
 
+// Queue auth: QUEUE_API_KEY is sent as "Authorization: Bearer <key>", or as the raw key in the header named
+// by QUEUE_AUTH_HEADER (e.g. x-api-key). Set both in Vercel; never in code.
+function queueHeaders() {
+  const key = process.env.QUEUE_API_KEY;
+  const header = (process.env.QUEUE_AUTH_HEADER || "authorization").toLowerCase();
+  if (!key) return {};
+  return { [header]: header === "authorization" && !/^\w+ /.test(key) ? `Bearer ${key}` : key };
+}
 const QUEUE_URL = process.env.QUEUE_URL || "https://voice-automation-workflow-1732046ca1be2525.v0.build/api/queue";
 // Only these numbers are ever sent to the voice queue, so nobody can use the site to call strangers.
 const ALLOWED = (process.env.ALLOWED_PHONES || "").split(",").map((s) => s.trim()).filter(Boolean);
@@ -80,7 +88,7 @@ export default async function handler(req, res) {
       const msg = await customerMessage({ locale: event.customer.locale, suggestion: event.suggestedPaymentMethod, totalYen: event.cart.total.amount });
       if (msg) event.customerMessage = msg;
       try {
-        const r = await fetch(QUEUE_URL, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(event), signal: AbortSignal.timeout(10000) });
+        const r = await fetch(QUEUE_URL, { method: "POST", headers: { "content-type": "application/json", ...queueHeaders() }, body: JSON.stringify(event), signal: AbortSignal.timeout(10000) });
         delivery = { sent: r.ok, status: r.status, response: (await r.text()).slice(0, 300) };
       } catch (error) {
         delivery = { sent: false, reason: String(error.message).slice(0, 200) };
