@@ -57,7 +57,7 @@ Everything below needs you to be signed in, except where it says otherwise. Secr
 
 **Test a call from a terminal.** Sign in first and keep the cookie: `curl -c jar -X POST $SITE/api/auth/login -H 'content-type: application/json' -d '{"email":"…","password":"…"}'`, then `curl -b jar -X POST $SITE/api/cart-drop -H 'content-type: application/json' -d @drop.json` with a new `sessionId` each time (a used one is skipped).
 
-**Who can be called.** Only numbers in the `ALLOWED_PHONES` env var (comma-separated E.164), and only customers who allowed promotional calls. Change it in Vercel (Project → Settings → Environment Variables), then redeploy (any push to main).
+**Who can be called.** Calls go to the signed-in tester's number from Your Account (`/store/account.html`), or the mobile number on their sign-in account if they haven't saved one; the server picks it, not the page. A number saved on Your Account is callable. Any other number must be in the `ALLOWED_PHONES` env var (comma-separated E.164); change it in Vercel and redeploy. Every call also needs the customer's consent to promotional calls, and the per-number limit below applies.
 
 **Call limit.** `MAX_EVENTS_PER_CUSTOMER` (default 4) per number, `EVENT_LIMIT_WINDOW_HOURS` (0 = never resets). Failed calls don't count. To reset one number, delete the Upstash key `limit:<number>` (Upstash console → Data Browser, or the REST API with `["DEL","limit:+91…"]`). `/api/events` shows the count per number.
 

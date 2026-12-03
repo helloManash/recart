@@ -1,6 +1,7 @@
 // POST /api/cart-drop: the shopper left checkout without ordering. Builds a CART_DROP event,
 // stores it, and sends it to the voice queue (QUEUE_URL). Sends at most once per session.
 import { withAuth } from "./_lib/auth.js";
+import { callTarget } from "./_lib/profile.js";
 import { randomUUID } from "node:crypto";
 import { chooseBestPoints } from "./_lib/choose.js";
 import { customerMessage } from "./_lib/message.js";
@@ -99,6 +100,9 @@ async function handler(req, res) {
     if (stored?.status === "placed") return json(res, 200, { ok: true, skipped: "order already placed" });
     if (stored?.dropEventId) return json(res, 200, { ok: true, skipped: "already sent", eventId: stored.dropEventId });
     const s = stored || { ...cleanSession({ ...body.session, sessionId }), status: "active" };
+    // Call the number the signed-in tester saved on Your Account (or their sign-in number), not one the page sent.
+    const own = await callTarget(req.user);
+    if (own.phone) s.customer = { ...s.customer, phoneNumber: own.phone };
 
     const event = {
       schemaVersion: "1.0",
@@ -119,7 +123,7 @@ async function handler(req, res) {
     let delivery;
     if (!consent?.marketingContact || !consent?.voiceCalls) delivery = { sent: false, reason: consent ? "customer has not allowed promotional phone calls" : "no consent on record" };
     else if (!event.customer.phoneNumber) delivery = { sent: false, reason: "no phone number on the session" };
-    else if (!ALLOWED.includes(event.customer.phoneNumber)) delivery = { sent: false, reason: "phone number not in ALLOWED_PHONES" };
+    else if (!own.saved && !ALLOWED.includes(event.customer.phoneNumber)) delivery = { sent: false, reason: "phone number not in ALLOWED_PHONES and not saved on Your Account" };
     else if (!(await reserveSlot(event.customer.phoneNumber))) {
       const { maxEventsPerCustomer, windowHours } = eventLimits();
       delivery = { sent: false, reason: `limit reached: ${maxEventsPerCustomer} events per customer${windowHours ? ` per ${windowHours} h` : ""}` };

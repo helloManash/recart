@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Your Account (demo)</title>
+  <link rel="stylesheet" href="/css/store.css">
+</head>
+<body class="store">
+  <main class="az-page" style="max-width:1000px">
+    <h1 style="font-weight:400;margin-bottom:14px">Your Account</h1>
+    <div class="acct-grid">
+      <a class="acct-tile" href="/store/orders.html"><span class="ico">📦</span><span><b>Your Orders</b><br><span class="muted">Track, return or buy things again</span></span></a>
+      <a class="acct-tile" href="#security"><span class="ico">🔒</span><span><b>Login &amp; security</b><br><span class="muted">Edit your name and mobile number</span></span></a>
+      <a class="acct-tile" href="/store/points.html"><span class="ico">🎁</span><span><b>Your Points accounts</b><br><span class="muted">Link V POINT, Recruit Points and d POINT</span></span></a>
+      <a class="acct-tile" href="/store/inbox.html"><span class="ico">✉️</span><span><b>Your Messages</b><br><span class="muted">Reminders and links from ReCart</span></span></a>
+    </div>
+
+    <h2 id="security" style="font-weight:400;margin:26px 0 10px">Login &amp; security</h2>
+    <div class="az-box sec-box">
+      <div class="sec-ok hidden" id="saved" role="status"><b>Success</b><span id="saved-text"></span></div>
+      <div class="sec-row"><div><b>Name</b><br><span id="v-name">…</span></div></div>
+      <div class="sec-row"><div><b>Email</b><br><span id="v-email">…</span></div></div>
+      <div class="sec-row" id="phone-row">
+        <div style="flex:1"><b>Mobile number</b><br><span id="v-phone">…</span>
+          <div class="muted" id="phone-note" style="margin-top:4px"></div>
+          <form id="phone-form" class="sec-edit hidden" novalidate>
+            <label class="wiz-field">New mobile number<input id="phone-input" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="+91 98765 43210"></label>
+            <div class="wiz-err" id="phone-err" hidden></div>
+            <div class="row-btns"><button class="az-btn" id="phone-save" type="submit" style="width:auto;padding:8px 18px">Save changes</button><button class="az-btn white" type="button" id="phone-cancel" style="width:auto;padding:8px 18px">Cancel</button></div>
+          </form>
+        </div>
+        <button class="az-btn white sec-btn" id="phone-edit">Edit</button>
+      </div>
+      <div class="sec-row"><div><b>Password</b><br>********</div></div>
+    </div>
+    <p class="muted" style="font-size:12px">ReCart calls this number when you leave checkout and have allowed promotional calls. Saving a number here allows ReCart to call it, at most 4 times.</p>
+    <p><button class="az-btn white" id="signout-2" style="width:auto;padding:8px 18px">Sign out</button></p>
+  </main>
+<div class="demo-footer">Hackathon demo · not affiliated with a real store · synthetic data</div>
+<script type="module" src="/js/account.js"></script>
+</body>
+</html>
