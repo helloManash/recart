@@ -77,13 +77,14 @@ test("the CART_DROP event carries the chosen points and the reason", async () =>
   globalThis.fetch = async (url, init) => { sent.push(JSON.parse(init.body)); return new Response("{}", { status: 200 }); };
   const s = session("+910000000001");
   s.pointsAccounts = [{ programName: "V POINT", available: 1200 }, { programName: "d POINT", available: 500 }];
-  await call(cartDrop, { sessionId: "pur_best", session: s });
-  const m = sent[0].suggestedPaymentMethod;
+  const r = await call(cartDrop, { sessionId: "pur_best", session: s });
+  const m = r.body.event.suggestedPaymentMethod;
   assert.equal(m.type, "POINTS");
   assert.equal(m.pointsProgramName, "V POINT");
   assert.deepEqual(m.pointsValue, { amount: 1200, currency: "JPY" });
   assert.ok(m.selectionReason.length > 10);
-  assert.equal(sent[0].alternativePaymentMethods[0].pointsProgramName, "d POINT");
+  assert.equal(r.body.event.alternativePaymentMethods[0].pointsProgramName, "d POINT");
+  assert.equal(sent[0].suggestedPaymentMethod.pointsProgramName, "V POINT");
 });
 
 test("without Bedrock the event still gets a customer message from the template", async () => {
@@ -92,9 +93,9 @@ test("without Bedrock the event still gets a customer message from the template"
   const s = session("+910000000001");
   s.customer.locale = "ja-JP";
   s.pointsAccounts = [{ programName: "V POINT", available: 1200 }];
-  await call(cartDrop, { sessionId: "pur_msg", session: s });
-  assert.equal(sent[0].customerMessage.generatedBy, "template");
-  assert.match(sent[0].customerMessage.text, /1,200円分/);
+  const r = await call(cartDrop, { sessionId: "pur_msg", session: s });
+  assert.equal(r.body.event.customerMessage.generatedBy, "template");
+  assert.match(r.body.event.customerMessage.text, /1,200円分/);
 });
 
 test("no consent for calls means nothing goes to the voice queue", async () => {
@@ -116,4 +117,37 @@ test("the queue API key goes in the Authorization header", async () => {
   await call(cartDrop, { sessionId: "pur_auth", session: session("+910000000001") });
   assert.equal(headers.authorization, "Bearer k-test");
   delete process.env.QUEUE_API_KEY;
+});
+
+test("the queue gets exactly the agreed fields, integer amounts, and the secret as Bearer", async () => {
+  process.env.QUEUE_API_SECRET = "s-test";
+  let headers, body;
+  globalThis.fetch = async (url, init) => { headers = init.headers; body = JSON.parse(init.body); return new Response('{"status":"CALLING"}', { status: 202 }); };
+  const s = session("+910000000001");
+  s.pointsAccounts = [{ programName: "V POINT", available: 1200 }, { programName: "d POINT", available: 500 }];
+  const r = await call(cartDrop, { sessionId: "pur_schema", session: s });
+  assert.equal(r.body.delivery.sent, true);
+  assert.equal(headers.authorization, "Bearer s-test");
+  assert.deepEqual(Object.keys(body).sort(), ["cart", "customer", "eventId", "eventType", "occurredAt", "schemaVersion", "sessionId", "suggestedPaymentMethod"]);
+  assert.deepEqual(Object.keys(body.suggestedPaymentMethod).sort(), ["pointsAvailable", "pointsProgramName", "pointsValue", "type"]);
+  assert.deepEqual(Object.keys(body.customer).sort(), ["locale", "phoneNumber"]);
+  assert.equal(body.suggestedPaymentMethod.pointsValue.currency, body.cart.total.currency);
+  assert.ok(Number.isInteger(body.cart.total.amount));
+  assert.ok(r.body.event.alternativePaymentMethods, "our log keeps the extras");
+  delete process.env.QUEUE_API_SECRET;
+});
+
+test("5xx is retried with the same eventId; 4xx is not", async () => {
+  const ids = [];
+  let status = 502;
+  globalThis.fetch = async (url, init) => { ids.push(JSON.parse(init.body).eventId); return new Response("{}", { status }); };
+  const t0 = Date.now();
+  const r = await call(cartDrop, { sessionId: "pur_retry", session: session("+910000000001") });
+  assert.equal(ids.length, 3);
+  assert.equal(new Set(ids).size, 1);
+  assert.equal(r.body.delivery.sent, false);
+  assert.ok(Date.now() - t0 >= 5900);
+  ids.length = 0; status = 400;
+  await call(cartDrop, { sessionId: "pur_400", session: session("+910000000001") });
+  assert.equal(ids.length, 1);
 });

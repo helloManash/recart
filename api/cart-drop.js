@@ -9,12 +9,50 @@ import { putJson, getJson, pushEvent, readBody, cleanSession, json, sameOrigin, 
 // Queue auth: QUEUE_API_KEY is sent as "Authorization: Bearer <key>", or as the raw key in the header named
 // by QUEUE_AUTH_HEADER (e.g. x-api-key). Set both in Vercel; never in code.
 function queueHeaders() {
-  const key = process.env.QUEUE_API_KEY;
+  const key = process.env.QUEUE_API_SECRET || process.env.QUEUE_API_KEY;
   const header = (process.env.QUEUE_AUTH_HEADER || "authorization").toLowerCase();
   if (!key) return {};
   return { [header]: header === "authorization" && !/^\w+ /.test(key) ? `Bearer ${key}` : key };
 }
-const QUEUE_URL = process.env.QUEUE_URL || "https://voice-automation-workflow-1732046ca1be2525.v0.build/api/queue";
+
+// The queue accepts exactly these fields (anything else is a 400). Our own log keeps the extras
+// (reason, alternatives, consent, message). Amounts: yen has no minor unit, so yen is the smallest unit.
+export function queuePayload(e) {
+  const m = e.suggestedPaymentMethod;
+  return {
+    schemaVersion: e.schemaVersion,
+    eventId: e.eventId,
+    eventType: e.eventType,
+    occurredAt: e.occurredAt,
+    sessionId: e.sessionId.slice(0, 128),
+    customer: { phoneNumber: e.customer.phoneNumber, locale: e.customer.locale },
+    cart: { total: { amount: Math.round(e.cart.total.amount), currency: e.cart.total.currency } },
+    ...(m ? { suggestedPaymentMethod: { type: "POINTS", pointsProgramName: m.pointsProgramName, pointsAvailable: Math.max(0, Math.round(m.pointsAvailable)), pointsValue: { amount: Math.round(m.pointsValue.amount), currency: e.cart.total.currency } } } : {}),
+  };
+}
+
+// POST with the same eventId up to 3 times; only 5xx and network errors are retried.
+// 202 = call started, 200 = duplicate (already handled): both count as sent. Logs only eventId and status.
+async function sendToQueue(event) {
+  const body = JSON.stringify(queuePayload(event));
+  let last;
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      const r = await fetch(QUEUE_URL, { method: "POST", headers: { "content-type": "application/json", ...queueHeaders() }, body, signal: AbortSignal.timeout(8000) });
+      const text = (await r.text()).slice(0, 300);
+      console.log(`cart-drop ${event.eventId} attempt ${attempt}: HTTP ${r.status}`);
+      last = { sent: r.status === 202 || r.status === 200, status: r.status, response: text, attempts: attempt };
+      if (r.status < 500) return last;
+      if (r.status === 502) last.note = "request was valid; the queue could not start the call";
+    } catch (error) {
+      console.log(`cart-drop ${event.eventId} attempt ${attempt}: network error`);
+      last = { sent: false, reason: String(error.message).slice(0, 200), attempts: attempt };
+    }
+    if (attempt < 3) await new Promise((r) => setTimeout(r, attempt * 2000));
+  }
+  return last;
+}
+const QUEUE_URL = process.env.QUEUE_URL || "https://voice-automation-workflow.vercel.app/api/queue";
 // Only these numbers are ever sent to the voice queue, so nobody can use the site to call strangers.
 const ALLOWED = (process.env.ALLOWED_PHONES || "").split(",").map((s) => s.trim()).filter(Boolean);
 
@@ -87,12 +125,7 @@ export default async function handler(req, res) {
     } else {
       const msg = await customerMessage({ locale: event.customer.locale, suggestion: event.suggestedPaymentMethod, totalYen: event.cart.total.amount });
       if (msg) event.customerMessage = msg;
-      try {
-        const r = await fetch(QUEUE_URL, { method: "POST", headers: { "content-type": "application/json", ...queueHeaders() }, body: JSON.stringify(event), signal: AbortSignal.timeout(10000) });
-        delivery = { sent: r.ok, status: r.status, response: (await r.text()).slice(0, 300) };
-      } catch (error) {
-        delivery = { sent: false, reason: String(error.message).slice(0, 200) };
-      }
+      delivery = await sendToQueue(event);
       if (!delivery.sent) await decr(`limit:${event.customer.phoneNumber}`); // failed sends don't use up the limit
       delivery.count = await currentCount(event.customer.phoneNumber);
     }
