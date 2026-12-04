@@ -43,8 +43,13 @@ function authorized(req) {
   return Boolean(secret && m && timingSafeEqual(digest(m[1]), digest(secret)));
 }
 
-// Only https ReCart /cart/resume links with the four signed parameters.
+// Only https ReCart /cart/resume links with the four signed parameters, or the voice backend's short links.
+// Short links from the voice backend's link shortener: exactly https://voice-automation-workflow.vercel.app/r/<10 letters or digits>.
+// Matched on the whole string, so no query, fragment, port, credentials or trailing slash gets through.
+const SHORT_LINK = /^https:\/\/voice-automation-workflow\.vercel\.app\/r\/[0-9A-Za-z]{10}$/;
+
 export function allowedLink(link) {
+  if (SHORT_LINK.test(String(link))) return true;
   let u;
   try { u = new URL(String(link)); } catch { return false; }
   const hosts = list(process.env.NOTIFY_LINK_HOSTS || DEFAULT_LINK_HOSTS);
@@ -89,7 +94,7 @@ export async function notify(req, res, { send = sendGmail, sendMessage = sendTwi
     const to = isEmail ? String(field(body, "email") ?? "").trim() : phone(field(body, "mobileNumber"));
     if (isEmail && !EMAIL.test(to)) return json(res, 400, { error: "Email missing or not valid" });
     if (!isEmail && !PHONE.test(to)) return json(res, 400, { error: "MobileNumber missing or not valid (like +919876543210)" });
-    if (!allowedLink(link)) return json(res, 400, { error: "link must be a signed https://<recart site>/cart/resume link" });
+    if (!allowedLink(link)) return json(res, 400, { error: "link must be a signed https://<recart site>/cart/resume link or a voice-automation-workflow /r/ short link" });
     const allowed = isEmail ? list(process.env.NOTIFY_ALLOWED_EMAILS) : list(process.env.NOTIFY_ALLOWED_NUMBERS).map(phone);
     if (!allowed.includes(to.toLowerCase())) {
       return json(res, 403, { error: isEmail ? "Email is not in NOTIFY_ALLOWED_EMAILS" : "MobileNumber is not in NOTIFY_ALLOWED_NUMBERS" });

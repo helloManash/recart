@@ -103,7 +103,7 @@ The `CART_DROP` event carries `customer.email`: the signed-in tester's email fro
   - `502 {"status":"FAILED","error":"…"}` with Gmail's or Twilio's reason. Twilio code 63015 means the phone hasn't joined the WhatsApp sandbox.
 - Field names work in any casing (`Text`, `TExt`, `text`).
 - **Server-to-server:** the middleware lets `/api/notify` through without a sign-in cookie, and `api/_lib/notify.js` checks the Bearer secret instead. `vercel.json` rewrites it to the resume function (Hobby: 12 functions); `api/_lib/twilio.js` is a helper, not a function.
-- **Limits:** it only sends https ReCart `/cart/resume` links with all four signed parameters. It only sends to addresses in `NOTIFY_ALLOWED_EMAILS` or phones in `NOTIFY_ALLOWED_NUMBERS`, and at most `NOTIFY_MAX_PER_HOUR` (default 10) per address or phone. The link is never logged.
+- **Limits:** it only sends https ReCart `/cart/resume` links with all four signed parameters, or the voice backend's short links (exactly `https://voice-automation-workflow.vercel.app/r/` + 10 letters or digits, nothing after). It only sends to addresses in `NOTIFY_ALLOWED_EMAILS` or phones in `NOTIFY_ALLOWED_NUMBERS`, and at most `NOTIFY_MAX_PER_HOUR` (default 10) per address or phone. The link is never logged.
 - **Vercel env vars:**
   - `NOTIFY_API_SECRET`: share it with the voice backend directly, not in a channel.
   - Email: `GMAIL_USER`, `GMAIL_APP_PASSWORD` (a Gmail app password; the account needs 2-Step Verification), `NOTIFY_ALLOWED_EMAILS` (comma-separated).

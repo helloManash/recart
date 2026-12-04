@@ -248,3 +248,17 @@ test("sendTwilio refuses to call Twilio when settings are missing", async () => 
   await assert.rejects(sendTwilio({ channel: "whatsapp", to: "+910000000001", body: "hi" }, { fetchFn: async () => assert.fail("must not call Twilio") }), /settings are missing/);
   process.env.TWILIO_API_KEY_SECRET = saved;
 });
+
+test("short links: exactly https://voice-automation-workflow.vercel.app/r/<10 letters or digits>", async () => {
+  const SHORT = "https://voice-automation-workflow.vercel.app/r/aB3dE5gH9k";
+  assert.equal(allowedLink(SHORT), true);
+  assert.equal(allowedLink("https://voice-automation-workflow.vercel.app/r/abc"), false);
+  assert.equal(allowedLink(SHORT.replace("https:", "http:")), false);
+  assert.equal(allowedLink(SHORT.replace("voice-automation-workflow.vercel.app", "evil.example")), false);
+  assert.equal(allowedLink(SHORT.replace("voice-automation-workflow.vercel.app", "agentic-amazon-recart.vercel.app")), false);
+  for (const bad of [SHORT + "?x=1", SHORT + "#x", SHORT + "/", SHORT + "1", "https://voice-automation-workflow.vercel.app:8443/r/aB3dE5gH9k",
+    "https://u:p@voice-automation-workflow.vercel.app/r/aB3dE5gH9k", "https://voice-automation-workflow.vercel.app/r/aB3dE5gH9-"]) {
+    assert.equal(allowedLink(bad), false, bad);
+  }
+  assert.equal(allowedLink(LINK), true, "the /cart/resume rule still holds");
+});
