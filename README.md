@@ -75,3 +75,17 @@ After a "yes" on the call, the queue backend texts the customer a link: `/cart/r
 - `api/resume.js` (via the `vercel.json` rewrite) checks the link (`api/_lib/resume-link.js`), loads `session:<sessionId>`, requires its stored `eventId` to match, sets `linkOpenedAt` on first open, and shows the cart with the stored recommendation applied. Amounts never come from the URL. Every failure shows the same "This link has expired or is not valid" page with no cart data.
 - Checkout opens the normal SPC with that program selected and its amount applied (`spc.html?purchase=…&apply=<program>&pts=<yen>`).
 - The customer signs in first, like any page here. The page sends no referrer, isn't indexed or cached, never shows the phone number, and the URL is never logged.
+
+## Email the cart link (/api/notify)
+
+After a "yes" on the call, the voice backend asks ReCart to email the customer the signed `/cart/resume` link (WhatsApp is a separate endpoint).
+
+    POST https://agentic-amazon-recart.vercel.app/api/notify
+    Authorization: Bearer <NOTIFY_API_SECRET>
+    { "Text": "Here is your cart link", "link": "https://agentic-amazon-recart.vercel.app/cart/resume?sessionId=…&eventId=…&exp=…&sig=…",
+      "Email": "someone@gmail.com", "MobileNumber": "+91…", "eventId": "…" }
+
+- Replies: `200 {"status":"SENT"}`, `200 {"status":"ALREADY_SENT"}` (same `eventId` again, so retries are safe), `401` wrong or missing secret, `400` bad email or link, `403` address not allowed, `429` too many, `502 {"status":"FAILED","error":"…"}` with Gmail's reason.
+- It is server-to-server: the middleware lets `/api/notify` through without a sign-in cookie, and `api/_lib/notify.js` checks the Bearer secret instead. `vercel.json` rewrites it to the resume function (Hobby: 12 functions).
+- It only sends https ReCart `/cart/resume` links with all four signed parameters, only to addresses in `NOTIFY_ALLOWED_EMAILS`, and at most `NOTIFY_MAX_PER_HOUR` (default 10) per address. The link is never logged.
+- Vercel env vars: `NOTIFY_API_SECRET` (share it with the voice backend directly, not in a channel), `GMAIL_USER`, `GMAIL_APP_PASSWORD` (a Gmail app password; the account needs 2-Step Verification), `NOTIFY_ALLOWED_EMAILS` (comma-separated), optional `NOTIFY_LINK_HOSTS`, `NOTIFY_MAX_PER_HOUR`.

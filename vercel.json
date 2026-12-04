@@ -34,6 +34,10 @@
     {
       "source": "/cart/resume",
       "destination": "/api/resume"
+    },
+    {
+      "source": "/api/notify",
+      "destination": "/api/resume?route=notify"
     }
   ]
 }
