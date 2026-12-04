@@ -2,7 +2,7 @@
 // which passes it to Cognito; nothing is kept in the browser except the HttpOnly cookies the server sets.
 const $ = (id) => document.getElementById(id);
 const next = new URLSearchParams(location.search).get("next") || "/store/";
-const CUSTOMERS = { "hanako@example.com": "demo-hanako", "taro@example.com": "demo-taro", "priya@example.com": "demo-priya" };
+const CUSTOMERS = { "hanako@example.com": "demo-hanako", "taro@example.com": "demo-taro", "recart.demo@gmail.com": "demo-taro", "priya@example.com": "demo-priya" };
 
 // Still signed in from another tab or earlier today? Renew quietly and go on, without asking again.
 fetch(`/api/auth/refresh?check=1&next=${encodeURIComponent(next)}`, { credentials: "same-origin" })
