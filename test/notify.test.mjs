@@ -8,6 +8,7 @@ process.env.KV_REST_API_TOKEN = "test";
 process.env.NOTIFY_API_SECRET = "notify-secret-only-for-tests";
 process.env.NOTIFY_ALLOWED_EMAILS = "demo@example.com, Other@Example.com";
 process.env.NOTIFY_MAX_PER_HOUR = "3";
+process.env.NOTIFY_ALLOWED_NUMBERS = "+91 00000 00001, +910000000002";
 
 const kv = new Map();
 globalThis.fetch = async (url, init) => {
@@ -23,6 +24,7 @@ globalThis.fetch = async (url, init) => {
 const { notify, allowedLink, isNotifyRequest } = await import("../api/_lib/notify.js");
 const { default: resume } = await import("../api/resume.js");
 const { buildMessage, sendGmail } = await import("../api/_lib/gmail.js");
+const { sendTwilio } = await import("../api/_lib/twilio.js");
 
 const LINK = "https://agentic-amazon-recart.vercel.app/cart/resume?sessionId=s1&eventId=e1&exp=1796400000&sig=" + "a".repeat(64);
 const AUTH = { authorization: `Bearer ${process.env.NOTIFY_API_SECRET}` };
@@ -150,4 +152,99 @@ test("sendGmail rejects with the server's reason on a bad password", async () =>
     else if (s.startsWith("AUTH")) reply("535-5.7.8 Username and Password not accepted.\r\n535 5.7.8 Learn more\r\n");
   };
   await assert.rejects(sendGmail({ to: "a@b.com", subject: "s", text: "t", html: "h" }, { connectFn: () => { reply("220 hi\r\n"); return socket; } }), /535 5\.7\.8/);
+});
+
+// ---------- WhatsApp and text message (channel "whatsapp" / "sms", through Twilio) ----------
+
+const messages = [];
+const fakeMessage = async (m) => { messages.push(m); return { channel: m.channel, messageSid: `SM${messages.length}`, providerStatus: "queued" }; };
+const withMessage = { send: fakeSend, sendMessage: fakeMessage };
+
+test("channel whatsapp sends the text and the link to MobileNumber, not by email", async () => {
+  const emails = sent.length;
+  const r = await run({ body: body({ channel: "whatsapp", eventId: "ev-wa-1" }) }, withMessage);
+  assert.equal(r.status, 200);
+  assert.equal(r.body.status, "SENT");
+  assert.equal(r.body.channel, "whatsapp");
+  assert.equal(r.body.to, "+9100****001");
+  assert.equal(r.body.messageSid, "SM1");
+  assert.equal(sent.length, emails);
+  assert.equal(messages.at(-1).channel, "whatsapp");
+  assert.equal(messages.at(-1).to, "+910000000001");
+  assert.equal(messages.at(-1).body, `Here is your new cart link\n${LINK}\nThank you for shopping with us.`);
+});
+
+test("the voice backend's own casing works (TExt, MobileNumber, channel WhatsApp), with no Email", async () => {
+  const r = await run({ body: { TExt: "here is your new cart link", link: LINK, MobileNumber: "+910000000002", channel: "WhatsApp" } }, withMessage);
+  assert.equal(r.status, 200);
+  assert.equal(messages.at(-1).to, "+910000000002");
+  assert.match(messages.at(-1).body, /^here is your new cart link\n/);
+});
+
+test("channel sms sends a text message; an unknown channel is 400", async () => {
+  const r = await run({ body: body({ channel: "sms" }) }, withMessage);
+  assert.equal(r.status, 200);
+  assert.equal(messages.at(-1).channel, "sms");
+  assert.equal((await run({ body: body({ channel: "pigeon" }) }, withMessage)).status, 400);
+});
+
+test("the phone must be valid and in NOTIFY_ALLOWED_NUMBERS; the link rule still applies", async () => {
+  const before = messages.length;
+  assert.equal((await run({ body: body({ channel: "whatsapp", MobileNumber: undefined }) }, withMessage)).status, 400);
+  assert.equal((await run({ body: body({ channel: "whatsapp", MobileNumber: "07000000001" }) }, withMessage)).status, 400);
+  assert.equal((await run({ body: body({ channel: "whatsapp", MobileNumber: "+919999999999" }) }, withMessage)).status, 403);
+  assert.equal((await run({ body: body({ channel: "whatsapp", link: "https://evil.example/cart/resume" }) }, withMessage)).status, 400);
+  assert.equal(messages.length, before);
+});
+
+test("the same eventId sends once per channel: email and WhatsApp each go out once", async () => {
+  assert.equal((await run({ body: body({ eventId: "ev-both" }) }, withMessage)).body.status, "SENT");
+  assert.equal((await run({ body: body({ eventId: "ev-both", channel: "whatsapp" }) }, withMessage)).body.status, "SENT");
+  const again = await run({ body: body({ eventId: "ev-both", channel: "whatsapp" }) }, withMessage);
+  assert.equal(again.body.status, "ALREADY_SENT");
+  assert.equal(again.body.channel, "whatsapp");
+});
+
+test("more than NOTIFY_MAX_PER_HOUR messages to one phone is 429", async () => {
+  kv.delete("notify:count:+910000000002");
+  for (let i = 0; i < 3; i++) assert.equal((await run({ body: body({ channel: "whatsapp", MobileNumber: "+910000000002" }) }, withMessage)).status, 200);
+  assert.equal((await run({ body: body({ channel: "whatsapp", MobileNumber: "+910000000002" }) }, withMessage)).status, 429);
+});
+
+test("a Twilio failure is a 502 with Twilio's reason, and can be retried", async () => {
+  kv.delete("notify:count:+910000000001");
+  const fail = { send: fakeSend, sendMessage: async () => { throw new Error("Twilio 400, code 63015: not joined"); } };
+  const r = await run({ body: body({ channel: "whatsapp", eventId: "ev-wa-fail" }) }, fail);
+  assert.equal(r.status, 502);
+  assert.match(r.body.error, /63015/);
+  assert.equal(kv.has("notify:sent:whatsapp:ev-wa-fail"), false);
+});
+
+test("sendTwilio posts the WhatsApp message with the API key, and falls back to a text message when asked", async () => {
+  Object.assign(process.env, { TWILIO_ACCOUNT_SID: "ACtest", TWILIO_API_KEY_SID: "SKtest", TWILIO_API_KEY_SECRET: "secret-test", TWILIO_WHATSAPP_FROM: "whatsapp:+14155238886", TWILIO_SMS_FROM: "+15005550006" });
+  const calls = [];
+  const reply = (status, json) => ({ ok: status < 300, status, json: async () => json });
+  const ok = async (url, init) => { calls.push({ url, init, form: Object.fromEntries(new URLSearchParams(init.body)) }); return reply(201, { sid: "SMx", status: "queued" }); };
+  assert.deepEqual(await sendTwilio({ channel: "whatsapp", to: "+910000000001", body: "hi" }, { fetchFn: ok }), { channel: "whatsapp", messageSid: "SMx", providerStatus: "queued" });
+  assert.equal(calls[0].url, "https://api.twilio.com/2010-04-01/Accounts/ACtest/Messages.json");
+  assert.deepEqual(calls[0].form, { To: "whatsapp:+910000000001", From: "whatsapp:+14155238886", Body: "hi" });
+  assert.equal(calls[0].init.headers.authorization, `Basic ${Buffer.from("SKtest:secret-test").toString("base64")}`);
+
+  let n = 0;
+  const waFails = async (url, init) => (n++ === 0 ? reply(400, { code: 63015, message: "not joined" }) : ok(url, init));
+  await assert.rejects(sendTwilio({ channel: "whatsapp", to: "+910000000001", body: "hi" }, { fetchFn: waFails }), /code 63015/);
+  n = 0;
+  process.env.NOTIFY_SMS_FALLBACK = "1";
+  const r = await sendTwilio({ channel: "whatsapp", to: "+910000000001", body: "hi" }, { fetchFn: waFails });
+  assert.equal(r.channel, "sms");
+  assert.equal(r.fellBackFrom, "whatsapp");
+  assert.equal(calls.at(-1).form.From, "+15005550006");
+  delete process.env.NOTIFY_SMS_FALLBACK;
+});
+
+test("sendTwilio refuses to call Twilio when settings are missing", async () => {
+  const saved = process.env.TWILIO_API_KEY_SECRET;
+  delete process.env.TWILIO_API_KEY_SECRET;
+  await assert.rejects(sendTwilio({ channel: "whatsapp", to: "+910000000001", body: "hi" }, { fetchFn: async () => assert.fail("must not call Twilio") }), /settings are missing/);
+  process.env.TWILIO_API_KEY_SECRET = saved;
 });

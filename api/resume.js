@@ -4,7 +4,7 @@
 // The URL carries a signature: no-referrer, noindex, no-store, and it is never logged.
 // POST /api/resume { sessionId, eventId }: an order was placed from the link; mark the session placed so
 // the link shows "not valid" from then on. (Same function as the page: the Hobby plan allows 12 functions.)
-// POST /api/notify (vercel.json rewrite): emails that link to the customer; see api/_lib/notify.js. It is called
+// POST /api/notify (vercel.json rewrite): sends that link to the customer by email, WhatsApp or text message; see api/_lib/notify.js. It is called
 // server-to-server by the voice backend, so it checks its own Bearer secret instead of a sign-in cookie.
 import { withAuth } from "./_lib/auth.js";
 import { isNotifyRequest, notify } from "./_lib/notify.js";
