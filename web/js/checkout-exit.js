@@ -31,9 +31,13 @@ export function clearLeft() {
 // The checkout page calls this as it goes away (tab closing or navigating; it can't tell which).
 // The server starts its 10 s timer now; the next page in this tab, if there is one, keeps or cancels it.
 export function leaveCheckout(purchaseId, how, snapshot = null) {
-  exitCheckout(purchaseId, how);
+  reportExit(purchaseId, how, snapshot); // first: when the tab is closing, this is the one that matters
   markLeft(purchaseId, "pending", how);
-  reportExit(purchaseId, how, snapshot);
+  try {
+    exitCheckout(purchaseId, how);
+  } catch (error) {
+    console.warn("ReCart exit", error);
+  }
 }
 
 // A shopper who left checkout earlier in this tab and is about to leave this page: from a paused page this
