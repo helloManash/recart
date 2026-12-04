@@ -35,7 +35,8 @@ test("cart drop sends a CART_DROP event in the agreed schema to the queue", asyn
   assert.equal(e.eventType, "CART_DROP");
   assert.equal(e.sessionId, "pur_1");
   assert.match(e.eventId, /^[0-9a-f-]{36}$/);
-  assert.deepEqual(e.customer, { phoneNumber: "+910000000001", locale: "ja-JP" });
+  assert.deepEqual(e.customer, { phoneNumber: "+910000000001", locale: "ja-JP", email: "hanako@example.com" });
+  assert.equal(r.body.event.customer.email, "h…@example.com", "response masks the email");
   assert.deepEqual(e.cart.total, { amount: 1840, currency: "JPY" });
   assert.deepEqual(e.suggestedPaymentMethod, { type: "POINTS", pointsProgramName: "d POINT", pointsAvailable: 3000, pointsValue: { amount: 1840, currency: "JPY" } });
   assert.ok(!r.body.event.customer.phoneNumber.includes("0000000001"), "response masks the phone");
@@ -131,7 +132,7 @@ test("the queue gets exactly the agreed fields, integer amounts, and the secret 
   assert.equal(headers.authorization, "Bearer s-test");
   assert.deepEqual(Object.keys(body).sort(), ["cart", "customer", "eventId", "eventType", "occurredAt", "schemaVersion", "sessionId", "suggestedPaymentMethod"]);
   assert.deepEqual(Object.keys(body.suggestedPaymentMethod).sort(), ["pointsAvailable", "pointsProgramName", "pointsValue", "type"]);
-  assert.deepEqual(Object.keys(body.customer).sort(), ["locale", "phoneNumber"]);
+  assert.deepEqual(Object.keys(body.customer).sort(), ["email", "locale", "phoneNumber"]);
   assert.equal(body.suggestedPaymentMethod.pointsValue.currency, body.cart.total.currency);
   assert.ok(Number.isInteger(body.cart.total.amount));
   assert.ok(r.body.event.alternativePaymentMethods, "our log keeps the extras");
@@ -151,4 +152,20 @@ test("5xx is retried with the same eventId; 4xx is not", async () => {
   ids.length = 0; status = 400;
   await call(cartDrop, { sessionId: "pur_400", session: session("+910000000001") });
   assert.equal(ids.length, 1);
+});
+
+test("customer.email comes from the sign-in token (trimmed, lowercased), never the page, and is left out when missing", async () => {
+  const { mint } = await import("./auth-helper.mjs");
+  const { signedInEmail } = await import("../api/cart-drop.js");
+  assert.equal(signedInEmail({ email: "  Taro@Example.COM " }), "taro@example.com");
+  assert.equal(signedInEmail({}), "");
+  assert.equal(signedInEmail({ email: "not an email" }), "");
+  let body;
+  globalThis.fetch = async (url, init) => { body = JSON.parse(init.body); return new Response('{"status":"CALLING"}', { status: 202 }); };
+  const s = session("+910000000001");
+  s.customer.email = "attacker@evil.example";
+  await call(cartDrop, { sessionId: "pur_email_1", session: s }, { host: "recart.test", cookie: authCookie(mint({ email: " Taro@Example.com" })) });
+  assert.equal(body.customer.email, "taro@example.com");
+  await call(cartDrop, { sessionId: "pur_email_2", session: session("+910000000001") }, { host: "recart.test", cookie: authCookie(mint({ email: undefined })) });
+  assert.equal("email" in body.customer, false);
 });

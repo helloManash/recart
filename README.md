@@ -86,6 +86,8 @@ After a "yes" on the call, the voice backend asks ReCart to send the customer th
 | `whatsapp` | `MobileNumber` | Twilio |
 | `sms` | `MobileNumber` | Twilio |
 
+The `CART_DROP` event carries `customer.email`: the signed-in tester's email from the Cognito ID token (trimmed, lowercased; left out if the account has none), never from the page. Our event log and API responses only show it masked.
+
     POST https://agentic-amazon-recart.vercel.app/api/notify
     Authorization: Bearer <NOTIFY_API_SECRET>
     { "Text": "Here is your cart link", "link": "https://agentic-amazon-recart.vercel.app/cart/resume?sessionId=…&eventId=…&exp=…&sig=…",

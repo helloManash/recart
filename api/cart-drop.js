@@ -27,7 +27,8 @@ export function queuePayload(e) {
     eventType: e.eventType,
     occurredAt: e.occurredAt,
     sessionId: e.sessionId.slice(0, 128),
-    customer: { phoneNumber: e.customer.phoneNumber, locale: e.customer.locale },
+    // email: the signed-in tester's, so the voice backend can email the cart link (POST /api/notify) after a "yes".
+    customer: { phoneNumber: e.customer.phoneNumber, locale: e.customer.locale, ...(e.customer.email ? { email: e.customer.email } : {}) },
     cart: { total: { amount: Math.round(e.cart.total.amount), currency: e.cart.total.currency } },
     ...(m ? { suggestedPaymentMethod: { type: "POINTS", pointsProgramName: m.pointsProgramName, pointsAvailable: Math.max(0, Math.round(m.pointsAvailable)), pointsValue: { amount: Math.round(m.pointsValue.amount), currency: e.cart.total.currency } } } : {}),
   };
@@ -54,6 +55,13 @@ async function sendToQueue(event) {
   }
   return last;
 }
+// The signed-in user's email from the verified Cognito ID token (never from the page), lowercased; "" if none.
+export function signedInEmail(user) {
+  const e = String(user?.email || "").trim().toLowerCase();
+  return /^[^\s@<>()",;:]{1,64}@[a-z0-9.-]{1,190}\.[a-z]{2,}$/.test(e) ? e : "";
+}
+const maskEmail = (e) => (e ? e.replace(/^(.).*(@.*)$/, "$1…$2") : e);
+
 const QUEUE_URL = process.env.QUEUE_URL || "https://voice-automation-workflow.vercel.app/api/queue";
 // Only these numbers are ever sent to the voice queue, so nobody can use the site to call strangers.
 const ALLOWED = (process.env.ALLOWED_PHONES || "").split(",").map((s) => s.trim()).filter(Boolean);
@@ -110,7 +118,7 @@ async function handler(req, res) {
       eventType: "CART_DROP",
       occurredAt: new Date().toISOString(),
       sessionId,
-      customer: { phoneNumber: s.customer.phoneNumber, locale: s.customer.locale },
+      customer: { phoneNumber: s.customer.phoneNumber, locale: s.customer.locale, ...(signedInEmail(req.user) ? { email: signedInEmail(req.user) } : {}) },
       cart: { total: s.cart.total },
       ...suggestion(s),
     };
@@ -139,8 +147,10 @@ async function handler(req, res) {
     const m = event.suggestedPaymentMethod;
     const recommended = m ? { pointsProgramName: m.pointsProgramName, pointsAvailable: m.pointsAvailable, pointsValue: m.pointsValue, pointsToUse: m.pointsToUse ?? null } : null;
     await putJson(`session:${sessionId}`, { ...s, status: "dropped", droppedAt: event.occurredAt, dropEventId: event.eventId, eventId: event.eventId, linkOpenedAt: null, suggestion: recommended, updatedAt: event.occurredAt });
-    await pushEvent({ ...event, delivery, requestedBy: req.user?.email || null });
-    const masked = { ...event, customer: { ...event.customer, phoneNumber: maskPhone(event.customer.phoneNumber) } };
+    // Our event log and the page only ever see the email masked.
+    const logged = { ...event, customer: { ...event.customer, ...(event.customer.email ? { email: maskEmail(event.customer.email) } : {}) } };
+    await pushEvent({ ...logged, delivery, requestedBy: req.user?.email || null });
+    const masked = { ...logged, customer: { ...logged.customer, phoneNumber: maskPhone(event.customer.phoneNumber) } };
     return json(res, 200, { ok: true, stored: dbConnected, event: masked, delivery });
   } catch (error) {
     return json(res, 500, { error: String(error.message).slice(0, 200) });
