@@ -18,7 +18,7 @@ async function send(method, path, body) {
   }
 }
 
-async function snapshot(api, purchaseId) {
+export async function snapshot(api, purchaseId) {
   const { purchase, customer, bestOffer } = await api(`/api/purchases/${purchaseId}`);
   const ja = customer?.language === "ja";
   return {
@@ -39,11 +39,22 @@ async function snapshot(api, purchaseId) {
   };
 }
 
+// The shopper left checkout (or a page they paused it on). Sent as the page goes away, so no awaits before the
+// fetch: keepalive lets it finish after the tab is gone. /api/session sends the CART_DROP 10 s later unless
+// a newer "active" or "placed" (by clientAt, this browser's clock) arrives first. snap: the latest snapshot,
+// or null to keep the one the server has.
+export function reportExit(sessionId, how, snap = null) {
+  if (location.protocol === "file:") return;
+  const body = { ...(snap || {}), sessionId, status: "exited", how: String(how || "").slice(0, 40), clientAt: Date.now() };
+  fetch("/api/session", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), keepalive: true, credentials: "same-origin" }).catch(() => {});
+}
+
 // Only the tab that produced the event calls this (not the tabs that hear it over BroadcastChannel).
 export async function syncEvent(api, event) {
   if (location.protocol === "file:") return;
-  if (event.type === "checkout.viewed" || event.type === "checkout.returned") {
-    await post("/api/session", { ...(await snapshot(api, event.purchaseId)), status: "active" });
+  if (event.type === "checkout.viewed" || event.type === "checkout.returned" || event.type === "checkout.paused") {
+    const clientAt = Date.now(); // before the snapshot: it marks when the shopper came back or paused
+    await post("/api/session", { ...(await snapshot(api, event.purchaseId)), status: "active", clientAt });
   } else if (event.type === "checkout.abandoned") {
     const result = await post("/api/cart-drop", { sessionId: event.purchaseId, session: await snapshot(api, event.purchaseId) });
     if (result?.event) window.dispatchEvent(new CustomEvent("recart-cart-drop", { detail: result }));
@@ -54,6 +65,7 @@ export async function syncEvent(api, event) {
   } else if (event.type === "account.unenrolled") {
     await send("DELETE", "/api/consent", { customerId: event.customerId, program: event.program });
   } else if ((event.type === "order.placed" || event.type === "order.recovered") && event.purchaseId) {
-    await post("/api/session", { ...(await snapshot(api, event.purchaseId)), status: "placed" });
+    const clientAt = Date.now();
+    await post("/api/session", { ...(await snapshot(api, event.purchaseId)), status: "placed", clientAt });
   }
 }

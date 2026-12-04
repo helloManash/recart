@@ -37,7 +37,7 @@ test("static flow: checkout, leave, message with link, recovered order", async (
   const { purchaseId } = await api.call("/api/cart/checkout", { customerId: "demo-hanako", items: [{ asin: "B0DEMO0001", quantity: 1 }] });
   await api.call("/api/spc/view", { purchaseId });
   api.exitSync(purchaseId, "pagehide");
-  t += 19_000;
+  t += 9_000;
   await api.sweep();
   assert.equal((await api.call(`/api/contacts?customerId=demo-hanako`)).contacts.length, 0, "not yet abandoned");
   t += 2_000;
@@ -105,4 +105,26 @@ test("web/ has noindex, the footer, and no internal names", () => {
     }
     assert.doesNotMatch(text, banned, file);
   }
+});
+
+test("drop-off rules: a quiet checkout tab never counts; a paused one waits until the shopper leaves again", async () => {
+  const storage = memoryStorage();
+  let t = Date.parse("2026-12-03T03:00:00Z");
+  const api = createLocalApi({ storage, now: () => t });
+  const { purchaseId } = await api.call("/api/cart/checkout", { customerId: "demo-hanako", items: [{ asin: "B0DEMO0001", quantity: 1 }] });
+  await api.call("/api/spc/view", { purchaseId });
+  t += 120_000; // no heartbeats (background tab, phone asleep): still on checkout
+  await api.sweep();
+  assert.equal((await api.call(`/api/purchases/${purchaseId}`)).purchase.status, "active");
+
+  api.exitSync(purchaseId, "pagehide"); // left for the points page...
+  assert.equal((await api.call("/api/spc/pause", { purchaseId })).status, "active"); // ...which pauses it
+  t += 60_000;
+  await api.sweep();
+  assert.equal((await api.call(`/api/purchases/${purchaseId}`)).purchase.status, "active", "paused, not abandoned");
+
+  await api.call("/api/spc/exit", { purchaseId, how: "went-to-home" }); // then went home
+  t += 10_000;
+  await api.sweep();
+  assert.equal((await api.call(`/api/purchases/${purchaseId}`)).purchase.status, "abandoned");
 });

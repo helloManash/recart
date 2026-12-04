@@ -166,7 +166,9 @@
     <div class="muted">© 1996-2026, Amazon.com, Inc. or its affiliates · hackathon demo, synthetic data</div>
   </footer>
 <script type="module">
-import { api, yen, escapeHtml, productArt, demoPanel, clearCart, saveOrder, exitCheckout, getCart, saveCart, qtyStepper } from "/js/store.js";
+import { api, yen, escapeHtml, productArt, demoPanel, clearCart, saveOrder, getCart, saveCart, qtyStepper } from "/js/store.js";
+import { leaveCheckout, readLeft, clearLeft } from "/js/checkout-exit.js";
+import { snapshot } from "/js/server-sync.js";
 
 const params = new URLSearchParams(location.search);
 const purchaseId = params.get("purchase");
@@ -400,11 +402,13 @@ $("items").addEventListener("click", async (e) => {
   data = await api(`/api/purchases/${encodeURIComponent(purchaseId)}`);
   if (!params.get("buynow")) saveCart(items.map((i) => ({ ...getCart().find((c) => c.asin === i.asin), ...i })));
   render();
+  refreshSnapshot();
 });
 
 async function place() {
   const { order } = await api("/api/orders", { purchaseId, pointsProgram: applied, pointsYen: applied ? usePts(data.customer.points.find((x) => x.program === applied)) : 0 });
   placed = true;
+  clearLeft();
   saveOrder({ id: order.id, customerId: data.customer.id, at: Date.now(), items: data.purchase.items, totalYen: order.totalYen, pointsYen: order.pointsYen, chargedYen: order.chargedYen, recovered: Boolean(order.recoveredBy) });
   if (!params.get("buynow")) clearCart();
   // Opened from a /cart/resume link? Mark that session ordered, so the link can't be used again.
@@ -418,18 +422,38 @@ async function place() {
 $("place").addEventListener("click", place);
 $("place-bottom").addEventListener("click", place);
 
+// What the server needs to send the CART_DROP if this tab closes (no time to build it then).
+let snap = null;
+const refreshSnapshot = () => snapshot(api, purchaseId).then((s) => (snap = s)).catch(() => {});
+
+// Leaving checkout: tab closing, or going to another page (the next page decides whether it counts; see
+// /js/checkout-exit.js). The server sends the CART_DROP 10 s later unless the shopper comes back.
 function sendExit(how) {
-  if (placed || left) return;
+  if (placed || left || !purchaseId) return;
   left = true;
-  exitCheckout(purchaseId, how);
+  leaveCheckout(purchaseId, how, snap);
+}
+async function comeBack() {
+  if (placed || !left) return;
+  left = false;
+  clearLeft();
+  await api("/api/spc/view", { purchaseId }).catch(() => null); // checkout.returned: the server cancels its timer
 }
 for (const id of ["logo-link", "cart-link", "back-cart"]) $(id).addEventListener("click", () => sendExit("navigated-away"));
 window.addEventListener("pagehide", () => sendExit("pagehide"));
+window.addEventListener("pageshow", (e) => e.persisted && comeBack());
+// Phones often drop a background tab without any pagehide, so there, leaving the browser counts too.
+const phone = matchMedia("(pointer: coarse)").matches;
+document.addEventListener("visibilitychange", () => {
+  if (!phone) return;
+  if (document.visibilityState === "hidden") sendExit("hidden");
+  else comeBack();
+});
 
 demoPanel(`<b>Demo controls</b>
   <button id="leave">Leave checkout</button>
   <button id="skip-wait">Skip the wait: count as a drop-off now</button>
-  <span class="muted">Leave, then wait 20 s on any store page (or press Skip). ReCart's message shows up as a notification and in the Inbox.</span>
+  <span class="muted">Close this tab, or go to the home page or cart, and wait 10 s (or press Skip). ReCart's message shows up as a notification and in the Inbox.</span>
   <span class="muted">Status: <span id="status">active</span></span>`);
 $("leave").addEventListener("click", () => {
   sendExit("left-button");
@@ -446,6 +470,10 @@ try {
   data = await api(`/api/purchases/${encodeURIComponent(purchaseId)}`);
   if (!params.has("apply")) applied = data.customer?.points.find((pt) => pt.applyByDefault)?.program || applied;
   if (data.purchase.status === "placed") throw new Error("This order has already been placed.");
+  // Left an earlier checkout in this tab and started a new one: that one is not a drop-off any more.
+  const before = readLeft();
+  if (before && before.purchaseId !== purchaseId) await api("/api/spc/pause", { purchaseId: before.purchaseId }).catch(() => null);
+  clearLeft();
   await api("/api/spc/view", { purchaseId });
   data.purchase.status = "active";
   if (params.get("recart")) {
@@ -455,6 +483,7 @@ try {
     b.classList.remove("hidden");
   }
   render();
+  refreshSnapshot();
   setInterval(async () => {
     if (placed || left) return;
     const { status } = await api("/api/spc/heartbeat", { purchaseId }).catch(() => ({ status: "?" }));

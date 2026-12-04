@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import { chooseBestPoints } from "./_lib/choose.js";
 import { customerMessage } from "./_lib/message.js";
 import { currentConsent } from "./consent.js";
-import { putJson, getJson, pushEvent, readBody, cleanSession, json, sameOrigin, dbConnected, incr, decr, getNumber, eventLimits, maskPhone } from "./_lib/store.js";
+import { putJson, getJson, pushEvent, readBody, cleanSession, json, sameOrigin, dbConnected, incr, decr, del, getNumber, eventLimits, maskPhone } from "./_lib/store.js";
 
 // Queue auth: QUEUE_API_KEY is sent as "Authorization: Bearer <key>", or as the raw key in the header named
 // by QUEUE_AUTH_HEADER (e.g. x-api-key). Set both in Vercel; never in code.
@@ -97,19 +97,26 @@ async function currentCount(phone) {
   return getNumber(`limit:${phone}`);
 }
 
-async function handler(req, res) {
-  if (req.method !== "POST") return json(res, 405, { error: "POST only" });
-  if (!sameOrigin(req)) return json(res, 403, { error: "Forbidden" });
+// Builds, sends and stores the CART_DROP for one session, at most once. Used by POST /api/cart-drop (a page saw
+// the drop-off) and by /api/session's timer (tab closed, or checkout -> home page or cart). user: the verified
+// Cognito user of the request; fallback: the session to use when none is stored. Returns { status, body }.
+export async function dropSession({ sessionId, user, fallback }) {
+  const stored = await getJson(`session:${sessionId}`);
+  if (stored?.status === "placed") return { status: 200, body: { ok: true, skipped: "order already placed" } };
+  if (stored?.dropEventId) return { status: 200, body: { ok: true, skipped: "already sent", eventId: stored.dropEventId } };
+  // The page's timer and the server's can fire together: only the first one goes on.
+  if (dbConnected && (await incr(`dropping:${sessionId}`, 600)) > 1) return { status: 200, body: { ok: true, skipped: "already being sent" } };
   try {
-    const body = await readBody(req);
-    const sessionId = String(body.sessionId || "").slice(0, 80);
-    if (!sessionId) return json(res, 400, { error: "sessionId is required" });
-    const stored = await getJson(`session:${sessionId}`);
-    if (stored?.status === "placed") return json(res, 200, { ok: true, skipped: "order already placed" });
-    if (stored?.dropEventId) return json(res, 200, { ok: true, skipped: "already sent", eventId: stored.dropEventId });
-    const s = stored || { ...cleanSession({ ...body.session, sessionId }), status: "active" };
+    return await buildAndSend(sessionId, stored?.cart ? stored : { ...fallback, ...(stored || {}), cart: fallback.cart, customer: fallback.customer }, user);
+  } catch (error) {
+    await del(`dropping:${sessionId}`).catch(() => {});
+    throw error;
+  }
+}
+
+async function buildAndSend(sessionId, s, user) {
     // Call the number the signed-in tester saved on Your Account (or their sign-in number), not one the page sent.
-    const own = await callTarget(req.user);
+    const own = await callTarget(user);
     if (own.phone) s.customer = { ...s.customer, phoneNumber: own.phone };
 
     const event = {
@@ -118,7 +125,7 @@ async function handler(req, res) {
       eventType: "CART_DROP",
       occurredAt: new Date().toISOString(),
       sessionId,
-      customer: { phoneNumber: s.customer.phoneNumber, locale: s.customer.locale, ...(signedInEmail(req.user) ? { email: signedInEmail(req.user) } : {}) },
+      customer: { phoneNumber: s.customer.phoneNumber, locale: s.customer.locale, ...(signedInEmail(user) ? { email: signedInEmail(user) } : {}) },
       cart: { total: s.cart.total },
       ...suggestion(s),
     };
@@ -149,9 +156,20 @@ async function handler(req, res) {
     await putJson(`session:${sessionId}`, { ...s, status: "dropped", droppedAt: event.occurredAt, dropEventId: event.eventId, eventId: event.eventId, linkOpenedAt: null, suggestion: recommended, updatedAt: event.occurredAt });
     // Our event log and the page only ever see the email masked.
     const logged = { ...event, customer: { ...event.customer, ...(event.customer.email ? { email: maskEmail(event.customer.email) } : {}) } };
-    await pushEvent({ ...logged, delivery, requestedBy: req.user?.email || null });
+    await pushEvent({ ...logged, delivery, requestedBy: user?.email || null });
     const masked = { ...logged, customer: { ...logged.customer, phoneNumber: maskPhone(event.customer.phoneNumber) } };
-    return json(res, 200, { ok: true, stored: dbConnected, event: masked, delivery });
+    return { status: 200, body: { ok: true, stored: dbConnected, event: masked, delivery } };
+}
+
+async function handler(req, res) {
+  if (req.method !== "POST") return json(res, 405, { error: "POST only" });
+  if (!sameOrigin(req)) return json(res, 403, { error: "Forbidden" });
+  try {
+    const body = await readBody(req);
+    const sessionId = String(body.sessionId || "").slice(0, 80);
+    if (!sessionId) return json(res, 400, { error: "sessionId is required" });
+    const r = await dropSession({ sessionId, user: req.user, fallback: { ...cleanSession({ ...body.session, sessionId }), status: "active" } });
+    return json(res, r.status, r.body);
   } catch (error) {
     return json(res, 500, { error: String(error.message).slice(0, 200) });
   }

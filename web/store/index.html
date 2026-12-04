@@ -61,7 +61,7 @@ window.addEventListener("storage", (e) => { if (e.key === "recart.cart") list.fo
 
 if (q.get("left")) {
   const n = document.getElementById("notice");
-  n.textContent = "You left checkout. Your cart is saved. Stay on this page: if you don't come back within 20 seconds, ReCart will send you a message.";
+  n.textContent = "You left checkout. Your cart is saved. If you don't come back to checkout within 10 seconds, ReCart will send you a message.";
   n.classList.remove("hidden");
 }
 demoPanel(`<b>Demo</b><button id="reset">Reset demo data</button><a href="/dashboard.html" target="_blank">Open ReCart dashboard</a><a href="/store/inbox.html">Open inbox</a>`);

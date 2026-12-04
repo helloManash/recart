@@ -39,5 +39,10 @@
       "source": "/api/notify",
       "destination": "/api/resume?route=notify"
     }
-  ]
+  ],
+  "functions": {
+    "api/session.js": {
+      "maxDuration": 60
+    }
+  }
 }

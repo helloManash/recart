@@ -12,7 +12,7 @@ Tests: `node --test test/*.test.mjs`
 
 ## Static version (web/)
 
-`web/` is the same demo as a static site: no server, no database, nothing sent anywhere. The logic from `src/` runs in the browser (copied into `web/js/lib/` by `node scripts/sync-web-lib.mjs`; a test fails if the copies drift). State is kept in localStorage, other tabs update through a BroadcastChannel, and the agent uses its templates. When a shopper leaves checkout, any open ReCart tab counts it as a drop-off after 20 seconds and the reminder appears as an in-page notification and in the Inbox (`/store/inbox.html`), with a one-time link `/r.html?t=<token>` that reopens checkout with the points applied.
+`web/` is the same demo as a static site: no server, no database, nothing sent anywhere. The logic from `src/` runs in the browser (copied into `web/js/lib/` by `node scripts/sync-web-lib.mjs`; a test fails if the copies drift). State is kept in localStorage, other tabs update through a BroadcastChannel, and the agent uses its templates. When a shopper leaves checkout (closes the tab, or goes from checkout to the home page or cart; other store pages pause it), it counts as a drop-off after 10 seconds: any open ReCart tab notices, and on Vercel `/api/session` also waits the 10 s itself, so a closed tab still gets its CART_DROP and the reminder appears as an in-page notification and in the Inbox (`/store/inbox.html`), with a one-time link `/r.html?t=<token>` that reopens checkout with the points applied.
 
 Try it locally with any static server on 127.0.0.1, for example `python3 -m http.server -b 127.0.0.1 -d web 8080`. Browser check: `node test/e2e-web.mjs` (needs Firefox; it serves `web/` itself).
 

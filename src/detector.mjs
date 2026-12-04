@@ -87,6 +87,18 @@ export class DropOffDetector {
     return purchase;
   }
 
+  // The shopper left checkout for another store page that doesn't count as a drop-off (for example to
+  // link a points program). Cancels the pending drop-off until they leave again.
+  pause(purchaseId) {
+    const purchase = this.state.purchases.get(purchaseId);
+    if (!purchase || purchase.status !== "exited") return purchase;
+    purchase.status = "active";
+    purchase.exitedAt = null;
+    purchase.lastSeenAt = this.state.now();
+    this.state.emit("checkout.paused", { purchaseId, customerId: purchase.customerId });
+    return purchase;
+  }
+
   placed(purchaseId, { pointsApplied = null } = {}) {
     const purchase = this.state.purchases.get(purchaseId);
     if (!purchase || purchase.status === "placed") return purchase;
@@ -101,7 +113,8 @@ export class DropOffDetector {
     const abandonMs = this.config.abandonAfterSeconds * 1000;
     const heartbeatMs = this.config.heartbeatTimeoutSeconds * 1000;
     for (const purchase of this.state.purchases.values()) {
-      if (purchase.status === "active" && now - purchase.lastSeenAt >= heartbeatMs) {
+      // heartbeatTimeoutSeconds 0 turns this off: only an explicit exit (tab closed, left the page) counts.
+      if (heartbeatMs > 0 && purchase.status === "active" && now - purchase.lastSeenAt >= heartbeatMs) {
         purchase.status = "exited";
         purchase.exitedAt = purchase.lastSeenAt;
         this.state.emit("checkout.exited", { purchaseId: purchase.id, customerId: purchase.customerId, how: "heartbeat-timeout" });

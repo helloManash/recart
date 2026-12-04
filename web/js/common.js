@@ -58,7 +58,7 @@ export function onEvents(handler) {
 }
 
 // Drop-off timer: any open ReCart tab checks every second whether a shopper who left checkout has
-// been gone long enough (20 s) to count as abandoned, and runs the contact flow. A Web Lock makes
+// been gone long enough (10 s) to count as abandoned, and runs the contact flow. A Web Lock makes
 // sure only one tab acts on each drop-off.
 setInterval(() => {
   local.sweep().catch((error) => console.error(error));

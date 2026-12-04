@@ -13,8 +13,8 @@ import { accountsView, enrollAccount, unenrollAccount, setApplyByDefault, previe
 import { priceCart, bestPointsOffer, usableYen } from "./lib/points.mjs";
 
 export const WEB_CONFIG = Object.freeze({
-  abandonAfterSeconds: 20,
-  heartbeatTimeoutSeconds: 15,
+  abandonAfterSeconds: 10,
+  heartbeatTimeoutSeconds: 0, // off: only leaving counts (tab closed, or checkout -> home page or cart), not a quiet tab
   minSavingsYen: 100,
   contactCapPerDays: 7,
   quietHoursStart: 21,
@@ -192,6 +192,7 @@ export function createLocalApi({ storage, locks = null, now = () => Date.now(), 
   });
   route("POST", "/api/spc/heartbeat", ({ purchaseId }) => ({ status: detector.heartbeat(purchaseId)?.status || "unknown" }));
   route("POST", "/api/spc/exit", ({ purchaseId, how }) => ({ status: detector.exit(purchaseId, how || "pagehide")?.status || "unknown" }));
+  route("POST", "/api/spc/pause", ({ purchaseId }) => ({ status: detector.pause(purchaseId)?.status || "unknown" }));
   route("POST", "/api/orders", ({ purchaseId, pointsProgram, pointsYen }) => ({ order: orchestrator.placeOrder({ purchaseId, pointsProgram, pointsYen: pointsYen ?? null }) }));
 
   route("GET", "/api/contacts", (_b, _m, url) => {

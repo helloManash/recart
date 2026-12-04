@@ -1,8 +1,12 @@
 // Shared pieces of the demo storefront: header, cart (kept in localStorage), product art, ratings.
 import { api, yen, escapeHtml, currentCustomerId, setCustomerId, onEvents, exitCheckout } from "/js/common.js";
 import { getPhone, setPhone } from "/js/server-sync.js";
+import { watchLeftCheckout } from "/js/checkout-exit.js";
 
 export { api, yen, escapeHtml, currentCustomerId, onEvents, exitCheckout };
+
+// Left checkout earlier in this tab? Home page and cart keep the drop-off going; other pages pause it.
+watchLeftCheckout();
 
 const CART_KEY = "recart.cart";
 const ORDERS_KEY = "recart.orders";
